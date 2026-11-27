@@ -1,0 +1,21 @@
+Predictive Road Maintenance and Asset Management
+● The Goal: Balance road longevity with traffic flow by simulating cumulative damage.
+● Detailed Tasks:
+○ Durability Schema: Create an Edge_Health table; roads lose "health" based
+on vehicle weight and volume.
+○ Cumulative Damage: Every time a "Truck" class vehicle passes an edge in
+TraCI, execute a SQL UPDATE to decrement health.
+○ Failure Simulation: When health drops to zero, use TraCI to close the lane
+or reduce the speed limit to 10km/h.
+○ Predictive Querying: Use SQL to identify the "Top 5 edges likely to fail in the
+next 1000 steps."
+○ Maintenance Planning: Design a SQL-based scheduler that prioritizes
+repairs on high-traffic roads.
+● Performance Evaluation Scale:
+○ Network: 50km highway network with 20 bridge/tunnel assets.
+○ Scale: 10,000 total vehicle passes (simulated over accelerated multi-day
+cycles).
+○ Time: 43,200s (12-hour accelerated window).
+○ Topic Metrics: Network Uptime (%) and Infrastructure Health Variance.
+Analyze how the DB-driven maintenance priority affects the "Life-Cycle Cost"
+of the road segments

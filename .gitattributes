@@ -1,0 +1,9 @@
+* text=auto
+
+*.sql text eol=lf
+*.py text eol=lf
+*.yaml text eol=lf
+*.md text eol=lf
+
+*.db binary
+*.png binary

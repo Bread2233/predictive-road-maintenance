@@ -1,0 +1,43 @@
+# ============================================================================
+# 损伤模型：ESAL 四次方法则 × 速度动态放大 × 资产易损系数
+#   damage_delta = scale_k * (W / W_ref)^4 * speed_factor * asset_factor
+#   单位：健康度百分点（health ∈ [0, 100]）
+# 依据与备选方案见 docs/adr/0002-damage-model.md
+# ============================================================================
+
+model:
+  standard_axle_t: 8.16        # AASHTO 标准轴载（吨）
+  load_exponent: 4.0           # 四次方法则：损伤 ∝ (W/W_ref)^4
+  speed_ref_ms: 27.78          # 100 km/h 参考速度
+  speed_alpha: 0.15            # 动态轮载放大系数（经验占位，D-002 待复议）
+  speed_cap_ratio: 1.50        # 速度放大上限，防止高速段失真
+
+scale:
+  # ★ 全校准旋钮：P1 由 scenario/calibration.py 反解，
+  #   目标 = 窗口内每个资产失效 1~2 次（否则场景里什么都不会坏）。
+  #   当前值为占位，勿引用为结论。
+  truck_scale_k: 0.0050        # 健康度百分点 / ESAL
+
+fleet:
+  # share 之和须为 1.0；weight_t 为满载总重
+  car:
+    weight_t: 1.6
+    share: 0.80
+    sumo_vclass: passenger
+  van:
+    weight_t: 3.5
+    share: 0.12
+    sumo_vclass: delivery
+  truck:
+    weight_t: 26.0
+    share: 0.06
+    sumo_vclass: truck
+  heavy_truck:
+    weight_t: 40.0
+    share: 0.02
+    sumo_vclass: truck
+
+asset_factor:
+  road: 1.00
+  bridge: 1.60      # 桥面铺装 + 伸缩缝更敏感
+  tunnel: 1.15      # 隧道路面排水差、维修窗口受限

@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "roadpms"
+version = "0.1.0"
+description = "Predictive road maintenance and asset management on SUMO + TraCI + SQLite"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+  "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+report = ["matplotlib>=3.8"]
+dashboard = ["streamlit>=1.30", "pandas>=2.0"]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+roadpms-build = "roadpms.cli.build_scenario:main"
+roadpms-sim = "roadpms.cli.run_sim:main"
+roadpms-forecast = "roadpms.cli.forecast:main"
+roadpms-report = "roadpms.cli.report:main"
+roadpms-compare = "roadpms.cli.compare:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = [
+  "integration: 需要网络文件或 SUMO 的端到端测试",
+  "needs_calibration: 依赖 P1 校准结果，校准前跳过",
+]

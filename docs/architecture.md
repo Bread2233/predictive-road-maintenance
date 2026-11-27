@@ -1,0 +1,66 @@
+# 架构
+
+## 分层
+
+```
+config/*.yaml  ──▶  common (配置/路径/日志/枚举)
+                        │
+     ┌──────────────────┴───────────────────────────────────────┐
+     │  scenario (M1)     simulation (M2)      database (M3)    │
+     │  路网/资产/需求     TraCI 主循环          schema/DAO/SQL   │
+     │  伤害系数校准       损伤 → 执行器          触发器 + 视图    │
+     └────────┬───────────────┬────────────────────┬────────────┘
+              │               │                    │
+              ▼               ▼                    ▼
+        data/network     outputs/<run>/run.db   maintenance (M4)
+        data/demand                             analytics  (M5)
+                                                dashboard  (M6)
+```
+
+**依赖方向**：M1 → M2 → M3 ← M4 → M5；M6 只读 M3。
+`common` 不依赖任何业务模块；M3 不 import M2（数据库不知道 SUMO 存在）。
+
+## 一次仿真的数据流（每一步）
+
+| 步 | 动作 | 写入 | 说明 |
+|---|---|---|---|
+| 1 | `traci.simulationStep()` | — | 唯一推进时间的入口 |
+| 2 | 边订阅差分 | — | 得到本步新进入的 `(veh_id, edge_id)` |
+| 3 | 计算 `damage_delta` | `passage_event` | 批量 `executemany`，一步一次提交 |
+| 4 | 触发器扣血/分级/记失效 | `edge_health`, `failure_event` | Python **不做** UPDATE |
+| 5 | 执行器下发 TraCI 动作 | `failure_event` (warn/speed_limit/reopen) | 限速、封道、重路由 |
+| 6 | 快照 | `edge_health_history` | 每 `snapshot_interval_s` |
+| 7 | KPI | `kpi_timeseries` | 每 `kpi_interval_s` |
+| 8 | 调度 | `work_order`, `maintenance_budget` | 每 `scheduler.interval_steps` |
+
+顺序即语义：**先扣血、再执行、后快照**。若颠倒，快照会记录尚未生效的失效状态，
+预测的"剩余步数"会系统性偏乐观。
+
+## 模块职责边界
+
+| 模块 | 负责 | **不**负责 |
+|---|---|---|
+| `scenario` | 生成 `.net.xml` / `.rou.xml` / `assets.csv`；反解 damage scale | 不启动 SUMO |
+| `simulation` | TraCI 交互、过边检测、动作下发 | 不决定"该修哪条路" |
+| `database` | schema、触发器、视图、SQL 查询 | 不做单位换算、不持有业务阈值 |
+| `maintenance` | 处治选择、预算贪心、工单生命周期 | 不直接读写 TraCI |
+| `analytics` | KPI、LCCA、图表、报告 | 不修改业务数据 |
+
+## 不变量
+
+1. 健康度只能由 `passage_event` 触发器修改（除"修复完成"外）。
+2. 阈值与权重来自 `sim_param`（运行时由 config 灌入），SQL 里不出现魔数。
+3. 一次运行一个 DB 文件，`run_id` 冗余在表里以支持后续合并分析。
+4. 任何封道动作必须保证该边至少留 1 条车道，除非执行"全封"分支。
+
+## 关键决策索引
+
+| ADR | 主题 |
+|---|---|
+| [0001](adr/0001-uptime-definition.md) | 网络可用率与健康方差的口径 |
+| [0002](adr/0002-damage-model.md) | 损伤模型（ESAL 四次方 + 校准） |
+| [0003](adr/0003-forecast-method.md) | 预测方法（SQL 线性外推 vs ML） |
+| [0004](adr/0004-scheduler-objective.md) | 调度目标（收益/成本 vs 加权打分） |
+| [0005](adr/0005-network-topology.md) | 路网拓扑（为什么必须有辅路） |
+| [0006](adr/0006-lcca-boundary.md) | LCCA 边界与折现 |
+| [0007](adr/0007-third-party-reuse.md) | 第三方代码/数据引用与许可 |

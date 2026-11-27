@@ -1,0 +1,55 @@
+# 需求原文与拆解
+
+> 来源：项目根目录 `项目描述.txt`（原文件名是 GBK 乱码，内容原样转写于此）。
+> 该文件在提交前可删除，本文件是唯一需求基线。
+
+## 原文
+
+**Predictive Road Maintenance and Asset Management**
+
+- **The Goal**: Balance road longevity with traffic flow by simulating cumulative damage.
+- **Detailed Tasks**:
+  - **Durability Schema**: Create an `Edge_Health` table; roads lose "health" based on vehicle
+    weight and volume.
+  - **Cumulative Damage**: Every time a "Truck" class vehicle passes an edge in TraCI, execute a
+    SQL UPDATE to decrement health.
+  - **Failure Simulation**: When health drops to zero, use TraCI to close the lane or reduce the
+    speed limit to 10 km/h.
+  - **Predictive Querying**: Use SQL to identify the "Top 5 edges likely to fail in the next
+    1000 steps."
+  - **Maintenance Planning**: Design a SQL-based scheduler that prioritizes repairs on
+    high-traffic roads.
+- **Performance Evaluation Scale**:
+  - Network: 50 km highway network with 20 bridge/tunnel assets.
+  - Scale: 10,000 total vehicle passes (simulated over accelerated multi-day cycles).
+  - Time: 43,200 s (12-hour accelerated window).
+- **Topic Metrics**: Network Uptime (%) and Infrastructure Health Variance.
+- **Analyze** how the DB-driven maintenance priority affects the "Life-Cycle Cost" of the road
+  segments.
+
+## 拆解（任务 → 交付物 → 验收）
+
+| # | 要求 | 交付物 | 验收标准 |
+|---|---|---|---|
+| 1 | Durability Schema | `database/sql/001_init.sql`：`edge_health` + `passage_event` | 表、约束、索引齐备；健康度只能经触发器变化 |
+| 2 | Cumulative Damage | `002_triggers.sql#trg_passage_damage` + `simulation/damage.py` | 卡车过边后 `edge_health.health` 严格下降；伤亡量随载重超线性增长 |
+| 3 | Failure Simulation | `simulation/actuator.py` + `003` 阈值入 `sim_param` | health=0 → 限速 10 km/h；继续恶化 → 封至仅剩 1 条车道；有替代路径可绕行 |
+| 4 | Predictive Querying | `database/sql/forecast.sql` + `v_top5_at_risk` | 单条 SQL 返回 Top-5 与 `steps_to_failure`；命中率可量化（见 ADR-0003） |
+| 5 | Maintenance Planning | `database/sql/scheduler.sql` + `maintenance/scheduler.py` | 预算内按收益/成本派工；高流量段优先，可逐条解释 |
+| 6 | 规模 | `config/scenario.yaml` + `scenario/*` | 主环线 50.00 km、20 个桥/隧、10,000 次过边、43,200 s |
+| 7 | 指标 | `analytics/kpi.py` + `v_network_uptime` | 网络可用率 %、健康方差时间序列（定义见 ADR-0001） |
+| 8 | 分析 | `analytics/lcca.py` + 三策略对比 | 反应式 / 优先级预防 / 均匀 三种策略的 $/(km·年) 对比（ADR-0006） |
+
+## 三个必须在实现前钉死的口径
+
+1. **10,000 是"过边次数"，不是车辆数。**
+   主环线 25 段，一辆车跑满一圈就是 25 次过边 → 约 400 车次 × 25 边。
+   若按 1 万辆车配流，实际过边会到 25 万次，损伤与拥堵全部失真。
+
+2. **"12 小时窗口"与"多日累积"并不冲突，但必须显式建模。**
+   `simulation.cycles > 1` 时跨周期保留健康度；`damage_time_compression` 把每步代表的
+   真实损伤时长放大。两者都在 `config/scenario.yaml` 里，报告必须写明用了哪组值。
+
+3. **封路必须有替代路径。**
+   纯单线高速一旦封道，网络会死锁，可用率与延误成本失去意义——所以路网是
+   "环线 + 平行辅路 + 2 条横向联络线"（ADR-0005）。

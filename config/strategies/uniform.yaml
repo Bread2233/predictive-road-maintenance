@@ -1,0 +1,7 @@
+# 策略 C：均匀养护 —— 不看流量，按健康度最低先修（代表"平均主义"预算分配）
+strategy: uniform
+description: "Lowest-health-first, traffic-blind. 用于隔离『按流量排序』带来的收益。"
+selection: lowest_health_first
+budget_multiplier: 1.0
+preventive: true
+use_forecast: false

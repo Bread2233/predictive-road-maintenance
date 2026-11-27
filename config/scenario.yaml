@@ -1,0 +1,48 @@
+# ============================================================================
+# 场景定义：路网 + 资产 + 需求 + 规模口径
+# 所有数值只在这里定义；文档/代码引用键名，不重复数值。
+# ============================================================================
+
+network:
+  topology: ring_with_relief      # 三车道主环线 + 平行辅路 + 横向联络线（封路必须有替代路径）
+  target_length_km: 50.0          # 主环线目标总长
+  segments: 25                    # 主环线边数 → 25 × segment_length_m = 50 km
+  segment_length_m: 2000
+  lanes: 3
+  speed_limit_kmh: 100
+  relief_route: true              # 是否生成平行辅路
+  relief_speed_limit_kmh: 60
+  connectors: 2                   # 主环线与辅路之间的横向联络线数量
+
+assets:
+  count: 20                       # 桥 + 隧总数
+  bridge_share: 0.60              # 12 桥 + 8 隧
+  criticality_range: [0.40, 1.00]
+  detour_km_range: [2.0, 12.0]
+  build_year_range: [1985, 2015]
+  replacement_cost_per_m:         # 重建单价（货币/m），LCCA 的资产价值基准
+    bridge: 52000
+    tunnel: 88000
+
+simulation:
+  step_length_s: 1.0
+  duration_s: 43200               # 12 h 加速窗口
+  cycles: 1                       # >1 时跨周期保留健康状态（模拟多日累积）
+  seed: 42
+  target_edge_passes: 10000       # ★ 规模口径：过边次数，不是车辆数
+  damage_time_compression: 1.0    # 每一步代表的真实损伤时长倍率（P1 校准）
+  snapshot_interval_s: 60         # 写入 edge_health_history 的快照间隔
+  kpi_interval_s: 300             # 写入 kpi_timeseries 的间隔
+
+demand:
+  # 由 scenario/calibration.py 依 target_edge_passes 反解，当前为占位估算值
+  # 10000 过边 / 25 段环线 / 12 h ~= 33.3 veh/h（故意很稀疏，别按 1 万辆车配流）
+  vehicles_per_hour: 34
+  departure_window_s: [0, 3600]
+  fleet_mix_ref: "damage_model.yaml#fleet"
+
+output:
+  network_dir: data/network
+  demand_dir: data/demand
+  assets_dir: data/assets
+  runs_dir: outputs/runs

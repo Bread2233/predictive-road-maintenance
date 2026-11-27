@@ -1,0 +1,2 @@
+# 运行产物（每次运行一个目录）
+# outputs/runs/<run_id>/run.db + manifest.json + figures/ + report.html

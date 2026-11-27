@@ -1,0 +1,54 @@
+# ============================================================================
+# 养护策略：调度频率、优先级权重、预算、处治目录、用户成本
+# 调度器读 database/sql/scheduler.sql 的排序结果，在预算内做贪心选择。
+# ============================================================================
+
+scheduler:
+  interval_steps: 3600          # 每模拟小时评估一次
+  forecast_horizon_steps: 1000  # 与题目「未来 1000 步」对齐（ADR-0003）
+  min_health_to_repair: 55.0    # 高于此不做预防性养护
+  weights:
+    health: 0.40
+    traffic: 0.25
+    criticality: 0.20
+    detour: 0.15
+  detour_norm_km: 20.0          # 绕行距离归一化上限
+
+budget:
+  per_window: 250000            # 每个调度窗口可用资金（货币单位）
+  max_orders_per_window: 6      # 施工队产能上限（与预算共同构成双约束）
+
+treatments:
+  # health_gain 为修复后健康度增量（上限 100）；max_health_before 为适用上限
+  patch:
+    health_gain: 25
+    cost_per_m: 120
+    duration_s: 900
+    lanes_closed: 1
+    max_health_before: 45
+  rehab:
+    health_gain: 60
+    cost_per_m: 450
+    duration_s: 3600
+    lanes_closed: 2
+    max_health_before: 30
+  rebuild:
+    health_gain: 100
+    cost_per_m: 1800
+    duration_s: 14400
+    lanes_closed: 3
+    max_health_before: 5
+
+cost_model:
+  user_delay_per_veh_hour: 12.0     # 用户延误成本
+  detour_cost_per_veh_km: 0.35      # 绕行成本
+  voc_per_veh_km: 0.18              # 车辆运营成本
+  discount_rate: 0.05               # LCCA 折现率
+  analysis_years: 20                # 分析期（年）
+
+failure_actuator:
+  # 健康度 → TraCI 动作 的分级（与 edge_health.status 对应）
+  degraded:    { max_health: 50.0, speed_kmh: 70, lanes_closed: 0 }
+  restricted:  { max_health: 25.0, speed_kmh: 40, lanes_closed: 0 }
+  failed:      { max_health: 0.0,  speed_kmh: 10, lanes_closed: 2 }  # 保留 1 车道通行
+  full_closure_after_steps: 7200   # 失效后仍无修复，则全封（0 车道）

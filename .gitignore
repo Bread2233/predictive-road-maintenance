@@ -1,0 +1,32 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+venv/
+
+# 运行产物
+outputs/*
+!outputs/.gitkeep
+
+# 生成的路网（可用 roadpms-build 重新生成）
+data/network/*.net.xml
+data/network/*.rou.xml
+data/network/*.sumocfg
+data/network/*.xml.bak
+data/network/*.alt.xml
+data/network/*.plain.*
+
+# 数据库
+*.db
+*.db-wal
+*.db-shm
+
+# 编辑器
+.vscode/
+.idea/
+.DS_Store
+
+# 注意：.agent/ 与 AGENTS.md 需要留在磁盘上给 agent 用，
+# 提交前由 SUBMISSION_CHECKLIST.md 手动删除，故不加入 .gitignore。
