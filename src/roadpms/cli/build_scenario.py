@@ -46,7 +46,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  仿真窗口  : {config.as_float('simulation.duration_s'):.0f} s"
           f" @ step {config.as_float('simulation.step_length_s'):.1f} s")
     print(f"  伤害校准  : scale_k = {config.as_float('scale.truck_scale_k'):.6f}"
-          "（P1c 由 calibration.py 反解）")
+          "（roadpms-calibrate 复核漂移）")
 
     if args.dry_run:
         print("\n[dry-run] 未调用 netconvert，未写任何文件。")

@@ -79,18 +79,21 @@ python -m pip install -e ".[dev]"
 # 1) 自检：不启动 SUMO，只打印将要生成的场景
 roadpms-build --dry-run
 
-# 2) 建 schema（幂等）
+# 2) 校准损伤系数（改车队/需求后必须重跑；漂移即返回非零）
+roadpms-calibrate
+
+# 3) 建 schema（幂等）
 python -m roadpms.database.migrate --db outputs/runs/dev/run.db
 
-# 3) 测试
+# 4) 测试
 python -m pytest -q
 
-# 4) 四臂对比（P2 之后才有数据；零养护为基线）
+# 5) 四臂对比（P2 之后才有数据；零养护为基线）
 roadpms-compare --runs-dir outputs/runs --reference do_nothing
 ```
 
 > 若控制台脚本不在 PATH（Windows 用户级安装常见），等价写法：
-> `python -m roadpms.cli.build_scenario --dry-run`、
+> `python -m roadpms.cli.build_scenario --dry-run`、`python -m roadpms.cli.calibrate`、
 > `python -m roadpms.cli.run_sim --strategy priority_preventive`、
 > `python -m roadpms.cli.forecast <run.db>`、`python -m roadpms.cli.report <run.db>`。
 
@@ -101,7 +104,7 @@ config/                       可调参数（唯一数字来源，文档只引�
   strategies/                 四臂：do_nothing / reactive / uniform / priority_preventive
 src/roadpms/
   common/                     配置加载 / 路径 / 日志 / 枚举
-  cli/                        5 个命令行入口
+  cli/                        6 个命令行入口
   scenario/    M1             路网、资产、需求、伤害系数校准
   simulation/  M2             TraCI 主循环、边订阅、损伤模型、失效执行器
   database/    M3             schema.sql、连接、DAO、SQL 查询库
@@ -119,7 +122,7 @@ docs/adr/                     正式架构决策记录（交付物）
 - [x] **P0.1** 四臂实验设计：`do_nothing` 基线 + 对比算术 + ADR-0008
 - [x] **P1a** 50 km 路网（100 条边，单点封闭可绕行）
 - [x] **P1b** 需求（670 车次 / 10,000 过边 / 2.02× 流量差异）
-- [ ] **P1c** 伤害系数校准
+- [x] **P1c** 伤害系数校准（15/20 资产会失效，1.6 次上限）
 - [ ] **P2** TraCI 主循环（过边检测 → 批量插入）
 - [ ] **P3** 失效执行器（限速 / 封道 / 绕行）
 - [ ] **P4** 预测命中率实验
@@ -134,8 +137,8 @@ docs/adr/                     正式架构决策记录（交付物）
 `.agent/` 与 `docs/adr/` 记录了这个项目**怎么被做出来**的：当前状态、未决假设、
 每条决策的复议条件、以及被推翻过的想法。代码只说明"是什么"，这两处说明"为什么"。
 
-- `docs/adr/` — 10 份正式决策记录（可用率口径、损伤模型、预测方法、调度目标、
-  路网拓扑、LCCA 边界、第三方许可、实验设计、路网细化、需求设计）
+- `docs/adr/` — 11 份正式决策记录（可用率口径、损伤模型、预测方法、调度目标、
+  路网拓扑、LCCA 边界、第三方许可、实验设计、路网细化、需求设计、校准口径）
 - `.agent/` — 工作记忆（STATE / DECISIONS / OPEN / WORKLOG / COLDSTART）
 
 > 如果这个仓库被用于课程提交，按 `SUBMISSION_CHECKLIST.md` 删除 `.agent/`；

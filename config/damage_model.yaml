@@ -13,10 +13,17 @@ model:
   speed_cap_ratio: 1.50        # 速度放大上限，防止高速段失真
 
 scale:
-  # ★ 全校准旋钮：P1 由 scenario/calibration.py 反解，
-  #   目标 = 窗口内每个资产失效 1~2 次（否则场景里什么都不会坏）。
-  #   当前值为占位，勿引用为结论。
-  truck_scale_k: 0.0050        # 健康度百分点 / ESAL
+  # ★ 全校准旋钮：由 `roadpms-calibrate` 反解（P1c），目标见下方 calibration 段。
+  #   改车队构成 / 需求 / 目标损失后必须重跑，否则 CI 会因漂移失败。
+  #   数值口径：健康度百分点 / ESAL。
+  truck_scale_k: 0.011017      # P1c 反解（`roadpms-calibrate` 复核）
+
+calibration:
+  # 锚点资产（最忙资产边 × 最脆弱类型）在窗口内要损失多少健康度。
+  # 100 = 恰好失效一次；160 = 1.6 次。太小则无失效，太大则开局全坏。
+  target_health_loss: 160
+  # 配置 k 与反解 k 的允许相对偏差；`roadpms-calibrate` 与单测共用此门禁。
+  drift_tolerance: 0.10
 
 fleet:
   # share 之和须为 1.0；weight_t 为满载总重

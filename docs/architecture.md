@@ -67,3 +67,4 @@ config/*.yaml  ──▶  common (配置/路径/日志/枚举)
 | [0008](adr/0008-experiment-design.md) | 对比实验设计（四臂，零养护为基线） |
 | [0009](adr/0009-network-refinement.md) | 路网细化（单向环线 + 每节点联络线） |
 | [0010](adr/0010-demand-design.md) | 需求设计（短环制造流量热点） |
+| [0011](adr/0011-calibration.md) | 损伤系数校准口径（加速时间尺度） |

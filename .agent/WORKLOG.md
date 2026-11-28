@@ -69,3 +69,26 @@ GitHub 化 + 路网落地。
 - `python -m pytest` → 66 passed, 1 skipped
 
 遗留：伤害校准（P1c）未做。
+
+## 2026-11-28  P1c  [result]
+损伤系数校准落地，并推翻了一条不可能成立的验收标准。
+
+改动：
+- `scenario/calibration.py`：新增 `calibrate()` / `CalibrationReport` /
+  `AssetProjection`；锚点 = 最忙资产边 × 最脆弱资产系数
+- `cli/calibrate.py` + `roadpms-calibrate` 入口：打印反解表，**漂移即返回非零**
+- `config/damage_model.yaml`：回填 `scale.truck_scale_k`，新增
+  `calibration.target_health_loss` / `calibration.drift_tolerance`
+- `test_damage.py`：解锁原 skip 的校准测试，伤害带 0.1–3 → 5–25（附不可行性证明）
+- `test_calibration.py`：+8 项端到端测试（锚点、失效区间、低流量不失效、漂移门禁）
+- ADR-0011、OPEN.md（O-1/O-2/O-3 结案，新增 R-5/R-6）、methodology 局限重写
+
+验证：
+- `roadpms-calibrate` → 偏差 0.0%，退出码 0；15/20 资产失效，锚点 1.6 次、最闲 0.57 次
+- 重卡过桥单次 11.70 点 / 车队均值 0.3596 / 小汽车 0.00003
+- `python -m pytest` → 75 passed, 0 skipped
+
+遗留：
+- P2 TraCI 主循环未做。
+- R-5：预算梯度可能被 `max_orders_per_window` 吞掉，P7 前要改成累计预算。
+

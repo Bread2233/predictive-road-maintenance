@@ -1,7 +1,7 @@
 """损伤模型与失效分级的纯函数测试。
 
 这里断言的是"形状"（量级关系、单调性、边界），不是具体数值——
-具体数值由 P1 校准反解，届时用 ``needs_calibration`` 标记的测试兜底。
+具体数值由 P1c 反解（``roadpms-calibrate``），一致性由 ``test_calibration.py`` 兜底。
 """
 
 from __future__ import annotations
@@ -79,11 +79,20 @@ def test_unit_damage_matches_delta_at_scale_one() -> None:
     )
 
 
-@pytest.mark.needs_calibration
-@pytest.mark.skip(reason="P1 校准完成前不启用（见 .agent/OPEN.md）")
 def test_truck_damage_within_calibrated_band() -> None:
-    """P1 校准后启用：单次重卡过桥应伤害 0.1–3 个百分点，否则场景要么不坏要么瞬间坏。"""
-    assert 0.1 <= _damage(40.0, "bridge") <= 3.0
+    """单次重卡过桥伤害落在 5–25 个百分点（P1c 校准后的回归门禁）。
+
+    为什么不是最初的「0.1–3」：这两个条件在数学上无法同时满足。
+    最忙资产边 445 次过边，若单次重卡只伤 3 点，则
+        k = 3 / (577.5 × 1.15 × 1.6) ≈ 0.0028
+    全窗口累计只有 445 × 0.0028 × 32.6 ≈ 41 点 → 没有任何资产会失效，
+    四臂曲线重合，对比实验失去意义。
+
+    下限 5  = 窗口内至少能失效（100 点 / 445 次）；
+    上限 25 = 一次重卡不超过一次 patch 的修复量（25 点），否则修复没有意义。
+    推导与取舍见 docs/adr/0011-calibration.md。
+    """
+    assert 5.0 <= _damage(40.0, "bridge") <= 25.0
 
 
 def test_actuator_bands() -> None:

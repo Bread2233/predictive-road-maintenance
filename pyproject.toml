@@ -44,6 +44,7 @@ roadpms-sim = "roadpms.cli.run_sim:main"
 roadpms-forecast = "roadpms.cli.forecast:main"
 roadpms-report = "roadpms.cli.report:main"
 roadpms-compare = "roadpms.cli.compare:main"
+roadpms-calibrate = "roadpms.cli.calibrate:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -57,6 +58,5 @@ testpaths = ["tests"]
 addopts = "-q"
 markers = [
   "integration: 需要网络文件或 SUMO 的端到端测试",
-  "needs_calibration: 依赖 P1 校准结果，校准前跳过",
   "needs_sumo: 需要本机安装 SUMO（netconvert / sumolib），CI 会跳过",
 ]

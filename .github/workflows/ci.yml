@@ -26,6 +26,10 @@ jobs:
       - name: Unit + integration tests
         run: python -m pytest -q
 
+      # 校准漂移门禁：改了车队构成 / 需求 / 目标损失却没重跑校准 → 这里失败
+      - name: Calibration drift gate
+        run: python -m roadpms.cli.calibrate
+
       # 以下三步不需要 SUMO：只验证场景规划与四臂配置能读通
       - name: Scenario plan
         run: python -m roadpms.cli.build_scenario --dry-run
