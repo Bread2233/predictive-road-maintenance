@@ -1,0 +1,37 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+
+      - name: Unit + integration tests
+        run: python -m pytest -q
+
+      # 以下三步不需要 SUMO：只验证场景规划与四臂配置能读通
+      - name: Scenario plan
+        run: python -m roadpms.cli.build_scenario --dry-run
+
+      - name: Four arms dry-run
+        run: |
+          for arm in do_nothing reactive uniform priority_preventive; do
+            python -m roadpms.cli.run_sim --strategy "$arm" --dry-run --seed 42
+          done

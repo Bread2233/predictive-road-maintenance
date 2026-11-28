@@ -9,7 +9,7 @@ from __future__ import annotations
 import pytest
 
 from roadpms.analytics.compare import ARMS, aggregate_by_strategy, compare_arms, to_markdown
-from roadpms.common.config import load_strategy
+from roadpms.common.config import load_config, load_strategy
 from roadpms.maintenance.scheduler import (
     filter_by_trigger,
     greedy_budget_selection,
@@ -160,3 +160,47 @@ def test_markdown_renders_missing_values_as_dash() -> None:
     text = to_markdown(compare_arms([_row("uniform")], reference="do_nothing"))
     assert "| 策略 |" in text
     assert " - " in text
+
+
+# ---------------------------------------------------------------------------
+# 预算可行性（P0.1 发现的设计缺陷，防止回归）
+# ---------------------------------------------------------------------------
+def _money_config():
+    maintenance = load_config("config/maintenance.yaml")
+    scenario = load_config("config/scenario.yaml")
+    return (
+        maintenance,
+        maintenance.as_float("budget.per_window"),
+        scenario.as_float("network.segment_length_m"),
+        scenario.as_int("network.segments"),
+    )
+
+
+def test_every_treatment_is_fundable_in_one_window() -> None:
+    """每种处治都必须能在单个窗口内被预算覆盖。
+
+    否则 health<=5 的边会被打上 rebuild（3.6M）、却永远排不进 250k 的预算，
+    reactive 实际等于 do_nothing —— 这是最容易让对比实验静默失效的坑。
+    """
+    maintenance, budget, length_m, _ = _money_config()
+    for name, spec in maintenance.require("treatments").items():
+        cost = float(spec["cost_per_m"]) * length_m
+        assert cost <= budget, f"{name} 单次 {cost:,.0f} > 窗口预算 {budget:,.0f}"
+
+
+def test_budget_binds_so_priority_still_matters() -> None:
+    """一个窗口不能把所有边都补一遍，否则 A2 与 A3 的排序没有差别。"""
+    maintenance, budget, length_m, edges = _money_config()
+    patch_cost = float(maintenance.require("treatments")["patch"]["cost_per_m"]) * length_m
+    assert edges * patch_cost > budget
+
+
+def test_failed_edge_rebuild_is_selectable() -> None:
+    maintenance, budget, length_m, _ = _money_config()
+    rebuild = float(maintenance.require("treatments")["rebuild"]["cost_per_m"]) * length_m
+    selected = greedy_budget_selection(
+        [{"edge_id": "I_0", "health": 0.0, "repair_cost": rebuild}],
+        budget=budget,
+        max_orders=3,
+    )
+    assert selected, "rebuild 超出窗口预算 → 失效边永远修不起，A1 退化成 A0"

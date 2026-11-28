@@ -1,24 +1,35 @@
-# 提交前清单
+# 提交前清理
 
-> 目的：把「过程记忆」和「交付物」分开。跑完这份清单，仓库里只剩可交付内容。
+> 目的：把「过程记忆」和「交付物」分开。
+> **课程提交**和 **GitHub 公开项目**是两件事，按下面的分支处理。
 
-## 必须删除
+## A. 课程提交（zip / 只交可交付内容）
 
-- [ ] `.agent/`（整个目录：STATE / DECISIONS / WORKLOG / OPEN / COLDSTART）
-- [ ] `AGENTS.md`
-- [ ] `SUBMISSION_CHECKLIST.md`（删掉清单自己）
+- [ ] 删除 `.agent/`（STATE / DECISIONS / WORKLOG / OPEN / COLDSTART）
+- [ ] 删除 `AGENTS.md`
+- [ ] 删除本文件
+- [ ] 保留 `docs/adr/`（8 篇正式决策记录，答辩直接引用）
+- [ ] 保留 `config/*.yaml`（参数留档，保证可复现）
+- [ ] 至少保留一次完整运行：`outputs/runs/<run_id>/run.db` + `manifest.json`
 
-## 必须保留
+## B. GitHub 公开项目
 
-- [ ] `docs/adr/` —— 6 篇正式决策记录，是交付物，答辩时直接引用
-- [ ] `config/*.yaml` —— 参数留档，保证结果可复现
-- [ ] 至少一次完整的 `outputs/runs/<run_id>/`（`run.db` + `manifest.json` 作为结果证据）
+- [ ] **保留** `.agent/` 与 `AGENTS.md`（工程过程记录，见 README 对应章节）
+- [ ] `LICENSE` 存在（MIT）
+- [ ] CI 绿（`.github/workflows/ci.yml`）
+- [ ] README 顶部徽章与实际一致（测试数、Python 版本）
+- [ ] 建仓后把 `OWNER/REPO` 填进 README 的 CI 徽章（现在故意没放，避免破图）
 
-## 提交前检查
+> 注意：`.agent/` 已经在 git 历史里。如果课程提交要求"仓库里完全没有"，
+> 删文件不够，需要交 zip 或重写历史；两种方式互不影响。
 
-- [ ] `项目描述.txt` 内容已并入 `docs/requirements.md`，原文件可删（文件名是 GBK 乱码）
-- [ ] 没有任何本机绝对路径：`grep -r "E:\\SUMO" src/ config/ docs/` 应为空
-- [ ] `python -m pytest -q` 全绿
-- [ ] README 的「快速开始」在干净环境（只装 requirements）能跑通
+## C. 两种提交都要检查
+
+- [ ] `python -m pytest -q` 全绿（当前 50 passed, 1 skipped）
+- [ ] `roadpms-build --dry-run` 输出 50.00 km / 20 资产 / 10,000 过边
+- [ ] 四条策略的 `roadpms-sim --dry-run` 都能跑（`do_nothing` 预算为 0）
+- [ ] 没有本机绝对路径：`grep -r "E:\\SUMO" src/ config/ docs/` 应为空
 - [ ] `outputs/` 内没有超过 50 MB 的中间文件
-- [ ] 随机种子、SUMO 版本、config_hash 已写入每次运行的 `manifest.json`
+- [ ] 随机种子、SUMO 版本、config_hash 写入每次运行的 `manifest.json`
+- [ ] `项目描述.txt` 内容已并入 `docs/requirements.md`（原文件可删可留，
+      GitHub 上文件名与内容都是正常 UTF-8）

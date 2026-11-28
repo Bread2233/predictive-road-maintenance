@@ -15,8 +15,11 @@ scheduler:
   detour_norm_km: 20.0          # 绕行距离归一化上限
 
 budget:
-  per_window: 250000            # 每个调度窗口可用资金（货币单位）
-  max_orders_per_window: 6      # 施工队产能上限（与预算共同构成双约束）
+  # ★ 必须 >= 一次 rebuild（1800/m × 2000m = 3.6M），否则失效边永远排不进预算，
+  #   reactive 会退化成 do_nothing（有测试兜底：test_every_treatment_is_fundable_in_one_window）。
+  # 同时必须 < 把所有边补一遍的钱（25 × 240k = 6M），否则优先级没有意义。
+  per_window: 4000000           # 每个调度窗口可用资金（货币单位）
+  max_orders_per_window: 3      # 施工队产能上限（与预算共同构成双约束）
 
 treatments:
   # health_gain 为修复后健康度增量（上限 100）；max_health_before 为适用上限

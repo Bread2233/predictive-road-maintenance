@@ -1,9 +1,22 @@
 # Predictive Road Maintenance & Asset Management
 
-用 **SUMO + TraCI + SQLite** 模拟高速公路网在重载交通下的**累积损伤**，并让数据库本身承担
-三件事：**扣血（触发器）**、**预测（窗口函数 + 回归）**、**派工（优先级 + 预算约束）**。
+用 **SUMO + TraCI + SQLite** 模拟高速公路网在重载交通下的**累积损伤**，并让数据库本身承担三件事：
+**扣血（触发器）**、**预测（窗口函数 + 回归）**、**派工（优先级 + 预算约束）**。
 
-> 一句话卖点：决策逻辑写在 SQL 里，Python 只做搬运。所以"为什么修这条路"永远可查询、可审计、可复算。
+![python](https://img.shields.io/badge/python-3.11%2B-blue)
+![tests](https://img.shields.io/badge/tests-50%20passed-brightgreen)
+![license](https://img.shields.io/badge/license-MIT-green)
+
+> 一句话：决策逻辑写在 SQL 里，Python 只做编排。所以"为什么修这条路"永远可查询、可审计、可复算。
+
+## 为什么值得看
+
+1. **累积损伤由数据库承担**：每次卡车过边只 `INSERT passage_event`，
+   扣血、分级、失效事件全在 `trg_passage_damage` 里完成。Python 不碰 `edge_health`。
+2. **预测是一条 SQL**：最近 k 个健康快照做最小二乘回归，直接给出
+   `steps_to_failure`。没有模型服务，评审可以手算复核。
+3. **四臂对照实验**：零养护 / 反应式 / 均匀预防 / 优先级预防，同 seed、同预算，
+   只改排序逻辑。结论拆得开：养护值不值、预防值不值、按流量排序值不值。
 
 ## 规模口径（题目给定，见 `docs/requirements.md`）
 
@@ -14,6 +27,19 @@
 | 累计过边 | 10,000 次（**不是** 10,000 辆车） | `scenario.simulation.target_edge_passes` |
 | 仿真窗口 | 43,200 s（12 h 加速窗口） | `scenario.simulation.duration_s` |
 | 评估指标 | 网络可用率 %、健康方差、全寿命成本 | `docs/adr/0001`、`0006` |
+
+## 四臂对比设计（ADR-0008）
+
+| 臂 | `trigger` | `selection` | 预算 | 回答什么问题 |
+|---|---|---|---|---|
+| `do_nothing` | `never` | `none` | 0 | 不作为的代价是多少 |
+| `reactive` | `on_failure` | `lowest_health_first` | 1× | 现状养护模式 |
+| `uniform` | `preventive` | `lowest_health_first` | 1× | 只做预防、不看流量 |
+| `priority_preventive` | `preventive` | `benefit_cost` | 1× | 本文主张 |
+
+四臂**没有代码分支**：差异全部来自 `config/strategies/*.yaml` 的三个字段，
+排序仍在 `database/sql/scheduler.sql`。`do_nothing` 依然执行限速与封道，
+它回答的是"完全不养护会怎样"，不是"不管安全会怎样"。
 
 ## 架构
 
@@ -71,29 +97,48 @@ roadpms-compare --runs-dir outputs/runs --reference do_nothing
 ## 目录结构
 
 ```
-config/                 可调参数（唯一数字来源，文档只引用键名）
+config/                       可调参数（唯一数字来源，文档只引用键名）
+  strategies/                 四臂：do_nothing / reactive / uniform / priority_preventive
 src/roadpms/
-  common/               配置加载 / 路径 / 日志 / 枚举
-  cli/                  5 个命令行入口
-  scenario/    M1       路网、资产、需求、伤害系数校准
-  simulation/  M2       TraCI 主循环、边订阅、损伤模型、失效执行器
-  database/    M3       schema.sql、连接池、DAO、SQL 查询库
-  maintenance/ M4       调度器、工单执行、成本模型
-  analytics/   M5       KPI、LCCA、绘图、报告
-  dashboard/   M6       Streamlit 看板（可选依赖）
-experiments/   M7       策略对比跑批
-docs/adr/               正式架构决策记录（交付物）
-.agent/                 过程记忆（提交前删除，见 SUBMISSION_CHECKLIST.md）
+  common/                     配置加载 / 路径 / 日志 / 枚举
+  cli/                        5 个命令行入口
+  scenario/    M1             路网、资产、需求、伤害系数校准
+  simulation/  M2             TraCI 主循环、边订阅、损伤模型、失效执行器
+  database/    M3             schema.sql、连接、DAO、SQL 查询库
+  maintenance/ M4             调度器、工单执行、成本模型
+  analytics/   M5             KPI、LCCA、四臂对比、绘图、报告
+  dashboard/   M6             Streamlit 看板（可选依赖）
+  experiments/ M7             四臂 × 多 seed 跑批
+docs/adr/                     正式架构决策记录（交付物）
+.agent/                       工程过程记录（见下节）
 ```
 
-## 当前状态
+## 当前状态与路线图
 
-**P0 — 骨架完成**：49 个测试通过（1 个 skip 等校准）、5 个 CLI 可用、
-14 张表 / 5 个视图 / 2 个触发器、场景规划与**四臂对比实验**（`do_nothing` /
-`reactive` / `uniform` / `priority_preventive`）定义就绪。
-下一步 P1：生成 50 km 路网与需求，并反解伤害系数。
+- [x] **P0** 骨架：配置、schema、触发器、视图、CLI、50 个测试
+- [x] **P0.1** 四臂实验设计：`do_nothing` 基线 + 对比算术 + ADR-0008
+- [ ] **P1** 50 km 路网 + 需求 + 伤害系数校准
+- [ ] **P2** TraCI 主循环（过边检测 → 批量插入）
+- [ ] **P3** 失效执行器（限速 / 封道 / 绕行）
+- [ ] **P4** 预测命中率实验
+- [ ] **P5** 图表 + HTML 报告（含四臂对比页）
+- [ ] **P6** Streamlit 看板（可选）
+- [ ] **P7** 四臂 × 多 seed × 预算梯度
+
 逐阶段进度见 `.agent/STATE.md`。
 
-## 许可与致谢
+## 工程过程记录
 
-借用/参考的开源项目清单与许可注意事项见 `docs/adr/0007` 与 `docs/requirements.md`。
+`.agent/` 与 `docs/adr/` 记录了这个项目**怎么被做出来**的：当前状态、未决假设、
+每条决策的复议条件、以及被推翻过的想法。代码只说明"是什么"，这两处说明"为什么"。
+
+- `docs/adr/` — 8 份正式决策记录（可用率口径、损伤模型、预测方法、调度目标、
+  路网拓扑、LCCA 边界、第三方许可、实验设计）
+- `.agent/` — 工作记忆（STATE / DECISIONS / OPEN / WORKLOG / COLDSTART）
+
+> 如果这个仓库被用于课程提交，按 `SUBMISSION_CHECKLIST.md` 删除 `.agent/`；
+> 作为公开项目则保留，它是工程过程的一部分。
+
+## 许可
+
+MIT，见 `LICENSE`。借用/参考的开源项目清单与许可注意事项见 `docs/adr/0007`。

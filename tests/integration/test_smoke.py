@@ -37,7 +37,10 @@ def test_sim_dry_run_for_every_strategy(capsys, strategy: str) -> None:
         # 零养护基线：预算必须真的是 0，否则 A0 与 A1 会退化成同一个臂
         assert "预算 0" in out
     else:
-        assert "250,000" in out
+        from roadpms.common.config import load_config
+
+        budget = load_config("config/maintenance.yaml").as_float("budget.per_window")
+        assert f"{budget:,.0f}" in out
 
 
 @pytest.mark.integration
