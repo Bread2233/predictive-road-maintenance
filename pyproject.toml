@@ -58,4 +58,5 @@ addopts = "-q"
 markers = [
   "integration: 需要网络文件或 SUMO 的端到端测试",
   "needs_calibration: 依赖 P1 校准结果，校准前跳过",
+  "needs_sumo: 需要本机安装 SUMO（netconvert / sumolib），CI 会跳过",
 ]

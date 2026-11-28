@@ -12,7 +12,10 @@ network:
   speed_limit_kmh: 100
   relief_route: true              # 是否生成平行辅路
   relief_speed_limit_kmh: 60
-  connectors: 2                   # 主环线与辅路之间的横向联络线数量
+  relief_lanes: 2
+  relief_offset_m: 80              # 辅路相对主环线的径向偏移（= 联络线长度）
+  connectors: 25                  # 每个节点一条（ADR-0009：单向环线必须就近可绕行）
+  connector_speed_limit_kmh: 40
 
 assets:
   count: 20                       # 桥 + 隧总数

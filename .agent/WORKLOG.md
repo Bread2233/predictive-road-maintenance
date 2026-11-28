@@ -32,3 +32,22 @@
 - damage scale 未校准（P1c）
 - 需求流量未用 SUMO 实测（P1b）
 - `outputs/` 里只有一个空 dev.db 用于迁移自检，可删
+
+## 2026-11-28  P0.2 + P1a  [result]
+GitHub 化 + 路网落地。
+
+改动：
+- `LICENSE`（MIT）、`.github/workflows/ci.yml`、pyproject 元数据与 SQL package-data
+- 预算缺陷修复：`per_window` 250k → 4M（必须 >= 一次 rebuild，否则 A1≡A0），
+  加 3 条预算可行性测试
+- `scenario/network_builder.py` 实现：25 主边 + 25 辅边 + 50 联络边，netconvert 编译，
+  sumolib 回读校验；`paths.sumo_tool()`
+- `config/scenario.yaml`：联络线 2 → 25（每节点一条，ADR-0009）
+- ADR-0009、`tests/unit/test_network_plan.py`（5 纯函数 + 1 needs_sumo）
+
+验证：
+- `python -m pytest` → 59 passed, 1 skipped
+- `roadpms-build` → 100 条边、50.00 km、20 资产
+- 25 个单边封闭场景逐一验证均有绕行路径，无死端
+
+遗留：需求生成（P1b）与伤害校准（P1c）未做。

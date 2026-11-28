@@ -52,6 +52,18 @@ def sumo_binary(gui: bool = False) -> Path:
     raise FileNotFoundError(f"SUMO 可执行文件不存在：{candidate}")
 
 
+def sumo_tool(name: str) -> Path:
+    """定位 SUMO 工具（netconvert / duarouter / sumo ...）。"""
+    suffix = ".exe" if os.name == "nt" else ""
+    candidate = sumo_home() / "bin" / f"{name}{suffix}"
+    if candidate.exists():
+        return candidate
+    found = shutil.which(name)
+    if found:
+        return Path(found)
+    raise FileNotFoundError(f"找不到 SUMO 工具：{name}（{candidate}）")
+
+
 def ensure_sumo_tools_on_path() -> Path:
     """把 ``$SUMO_HOME/tools`` 放入 ``sys.path``，以便 import traci / sumolib。"""
     tools = sumo_home() / "tools"
