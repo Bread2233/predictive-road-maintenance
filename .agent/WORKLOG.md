@@ -51,3 +51,21 @@ GitHub 化 + 路网落地。
 - 25 个单边封闭场景逐一验证均有绕行路径，无死端
 
 遗留：需求生成（P1b）与伤害校准（P1c）未做。
+
+## 2026-11-28  P1b  [result]
+需求落地并实测。
+
+改动：
+- `scenario/demand.py`：短环 + 全环，整数反解车辆数，断言过边总数 == 10,000；
+  最大余数法分配车队份额
+- `scenario/sumocfg.py`：写出 scenario.sumocfg
+- `cli/build_scenario.py`：串起路网 + 需求 + sumocfg + 资产
+- `config/scenario.yaml`：`demand.short_loop`（share 0.45 / 10 边 / starts [0,12]）
+- ADR-0010、`tests/unit/test_demand.py`
+
+验证：
+- `roadpms-build` → 670 车次，最忙 445 / 最闲 220（2.02×）
+- SUMO 实跑 43,200 s：670 inserted / 670 arrived，vehroute 统计 **10,000 次过边**
+- `python -m pytest` → 66 passed, 1 skipped
+
+遗留：伤害校准（P1c）未做。

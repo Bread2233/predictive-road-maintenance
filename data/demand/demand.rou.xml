@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<routes>
+    <vType id="car" vClass="passenger" length="4.5" maxSpeed="40.0" accel="2.6" decel="4.5" sigma="0.5"/>
+    <vType id="van" vClass="delivery" length="6.5" maxSpeed="30.0" accel="2.0" decel="4.0" sigma="0.5"/>
+    <vType id="truck" vClass="truck" length="12.0" maxSpeed="25.0" accel="1.2" decel="3.5" sigma="0.5"/>
+    <vType id="heavy_truck" vClass="truck" length="12.0" maxSpeed="25.0" accel="1.2" decel="3.5" sigma="0.5"/>
+    <route id="short_0" edges="I_0 I_1 I_2 I_3 I_4 I_5 I_6 I_7 I_8 I_9"/>
+    <route id="short_1" edges="I_12 I_13 I_14 I_15 I_16 I_17 I_18 I_19 I_20 I_21"/>
+    <route id="long" edges="I_0 I_1 I_2 I_3 I_4 I_5 I_6 I_7 I_8 I_9 I_10 I_11 I_12 I_13 I_14 I_15 I_16 I_17 I_18 I_19 I_20 I_21 I_22 I_23 I_24"/>
+    <flow id="short_0_car" type="car" route="short_0" begin="0" end="36000" number="180" departLane="best" departSpeed="max"/>
+    <flow id="short_0_van" type="van" route="short_0" begin="0" end="36000" number="27" departLane="best" departSpeed="max"/>
+    <flow id="short_0_truck" type="truck" route="short_0" begin="0" end="36000" number="14" departLane="best" departSpeed="max"/>
+    <flow id="short_0_heavy_truck" type="heavy_truck" route="short_0" begin="0" end="36000" number="4" departLane="best" departSpeed="max"/>
+    <flow id="short_1_car" type="car" route="short_1" begin="0" end="36000" number="180" departLane="best" departSpeed="max"/>
+    <flow id="short_1_van" type="van" route="short_1" begin="0" end="36000" number="27" departLane="best" departSpeed="max"/>
+    <flow id="short_1_truck" type="truck" route="short_1" begin="0" end="36000" number="14" departLane="best" departSpeed="max"/>
+    <flow id="short_1_heavy_truck" type="heavy_truck" route="short_1" begin="0" end="36000" number="4" departLane="best" departSpeed="max"/>
+    <flow id="long_car" type="car" route="long" begin="0" end="36000" number="176" departLane="best" departSpeed="max"/>
+    <flow id="long_van" type="van" route="long" begin="0" end="36000" number="26" departLane="best" departSpeed="max"/>
+    <flow id="long_truck" type="truck" route="long" begin="0" end="36000" number="13" departLane="best" departSpeed="max"/>
+    <flow id="long_heavy_truck" type="heavy_truck" route="long" begin="0" end="36000" number="5" departLane="best" departSpeed="max"/>
+</routes>

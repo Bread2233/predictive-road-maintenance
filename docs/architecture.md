@@ -66,3 +66,4 @@ config/*.yaml  ──▶  common (配置/路径/日志/枚举)
 | [0007](adr/0007-third-party-reuse.md) | 第三方代码/数据引用与许可 |
 | [0008](adr/0008-experiment-design.md) | 对比实验设计（四臂，零养护为基线） |
 | [0009](adr/0009-network-refinement.md) | 路网细化（单向环线 + 每节点联络线） |
+| [0010](adr/0010-demand-design.md) | 需求设计（短环制造流量热点） |

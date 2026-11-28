@@ -38,10 +38,13 @@ simulation:
   kpi_interval_s: 300             # 写入 kpi_timeseries 的间隔
 
 demand:
-  # 由 scenario/calibration.py 依 target_edge_passes 反解，当前为占位估算值
-  # 10000 过边 / 25 段环线 / 12 h ~= 33.3 veh/h（故意很稀疏，别按 1 万辆车配流）
-  vehicles_per_hour: 34
-  departure_window_s: [0, 3600]
+  # ★ 10,000 是过边次数，不是车辆数；车辆数由 scenario/demand.py 反解整数解。
+  #   两条 10 边短环 + 全环 → 边流量约 2 倍差异（A3 与 A2 才有可测差别）。
+  short_loop:
+    share: 0.45                   # 短环承担的过边份额（其余走全环）
+    edges: 10                     # 每条短环的边数
+    starts: [0, 12]               # 两条短环的起点边下标
+  departure_window_s: [0, 36000]  # 留 2 h 给最后一圈跑完
   fleet_mix_ref: "damage_model.yaml#fleet"
 
 output:

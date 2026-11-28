@@ -1,4 +1,4 @@
-"""roadpms-build —— 生成 50 km 场景（P0：可 --dry-run 打印规划）。"""
+"""roadpms-build —— 生成 50 km 场景（P1：路网 + 资产 + 需求 + sumocfg）。"""
 
 from __future__ import annotations
 
@@ -8,8 +8,9 @@ from pathlib import Path
 from roadpms.cli import load_bundle
 from roadpms.common.config import resolve_path
 from roadpms.scenario.assets import plan_assets, write_assets_csv
-from roadpms.scenario.demand import estimate_vehicles_per_hour
+from roadpms.scenario.demand import build_demand, plan_demand
 from roadpms.scenario.network_builder import build_network, plan_network
+from roadpms.scenario.sumocfg import write_sumocfg
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -24,14 +25,11 @@ def main(argv: list[str] | None = None) -> int:
     config = load_bundle(scenario=args.scenario)
     plan = plan_network(config)
     assets = plan_assets(config, plan)
+    demand = plan_demand(config, plan)
     bridges = sum(1 for a in assets if a["asset_type"] == "bridge")
     tunnels = len(assets) - bridges
-
-    vehicles_per_hour = estimate_vehicles_per_hour(
-        target_edge_passes=config.as_int("simulation.target_edge_passes"),
-        duration_s=config.as_float("simulation.duration_s"),
-        edges_per_trip=plan.segments,
-    )
+    per_edge = demand.passes_per_edge()
+    busiest, quietest = max(per_edge.values()), min(per_edge.values())
 
     print("场景规划")
     print(f"  主环线    : {plan.segments} 段 × {plan.segment_length_m:.0f} m "
@@ -40,26 +38,33 @@ def main(argv: list[str] | None = None) -> int:
           f"（{plan.connectors} 条联络线）")
     print(f"  资产      : {len(assets)} 个（bridge {bridges} / tunnel {tunnels}）"
           f" → {', '.join(a['edge_id'] for a in assets[:5])} …")
-    print(f"  目标过边  : {config.as_int('simulation.target_edge_passes'):,} 次")
-    print(f"  车队需求  : ≈ {vehicles_per_hour:.1f} veh/h（每圈 {plan.segments} 次过边）")
+    print(f"  目标过边  : {demand.total_passes:,} 次")
+    print(f"  车队需求  : {demand.total_vehicles:,} 车次"
+          f"（{', '.join(f'{r.route_id}={r.vehicles}' for r in demand.routes)}）")
+    print(f"  流量分布  : 最忙 {busiest} / 最闲 {quietest} 次"
+          f"（{busiest / max(quietest, 1):.2f}× 差异，短环制造热点）")
     print(f"  仿真窗口  : {config.as_float('simulation.duration_s'):.0f} s"
           f" @ step {config.as_float('simulation.step_length_s'):.1f} s")
     print(f"  伤害校准  : scale_k = {config.as_float('scale.truck_scale_k'):.6f}"
-          "（P1 由 calibration.py 反解）")
+          "（P1c 由 calibration.py 反解）")
 
     if args.dry_run:
         print("\n[dry-run] 未调用 netconvert，未写任何文件。")
         return 0
 
-    out_dir = Path(args.out_dir) if args.out_dir else resolve_path(config.require("output.network_dir"))
-    try:
-        net_file = build_network(config, out_dir)
-    except NotImplementedError as exc:
-        print(f"\n[P1 未实现] {exc}")
-        return 3
+    network_dir = (
+        Path(args.out_dir) if args.out_dir else resolve_path(config.require("output.network_dir"))
+    )
+    demand_dir = resolve_path(config.require("output.demand_dir"))
+    net_file = build_network(config, network_dir)
+    route_file = build_demand(config, demand_dir, plan)
+    sumocfg = write_sumocfg(config, network_dir / "scenario.sumocfg")
+    asset_csv = write_assets_csv(assets, network_dir / "assets.csv")
 
-    asset_csv = write_assets_csv(assets, out_dir / "assets.csv")
-    print(f"\n生成完成：{net_file}  ·  {asset_csv}")
+    print(f"\n生成完成：{net_file}")
+    print(f"           {route_file}")
+    print(f"           {sumocfg}")
+    print(f"           {asset_csv}")
     return 0
 
 
