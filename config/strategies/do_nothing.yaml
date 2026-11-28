@@ -1,0 +1,11 @@
+# 策略 A0：零养护（真实基线）
+# 语义：不派工、不复原。失效边一直带病运行。
+# 注意：这不是"不管安全"——failure_actuator 仍然生效（限速 10 km/h + 封 2 车道）。
+#       否则 A0 会变成"桥塌了还让车 100 km/h 冲过去"，不是基线而是造假。
+strategy: do_nothing
+description: "No maintenance at all; failure actuator still applies. 不养护的真实代价。"
+trigger: never                 # never | on_failure | preventive
+selection: none
+budget_multiplier: 0.0
+preventive: false
+use_forecast: false

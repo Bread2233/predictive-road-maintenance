@@ -1,7 +1,8 @@
-# 策略 B：DB 驱动的优先级预防性养护（本文主张）
+# 策略 A3：DB 驱动的优先级预防性养护（本文主张）
 strategy: priority_preventive
 description: "Benefit/cost ranked, budget constrained, forecast-driven. 由 scheduler.sql 排序。"
-selection: benefit_cost          # 按 (避免停运损失 · 流量) / 修复成本 降序
+trigger: preventive
+selection: benefit_cost
 budget_multiplier: 1.0
 preventive: true
-use_forecast: true               # 预测 Top-N 风险边优先进入候选集
+use_forecast: true             # 预测 Top-N 风险边优先进入候选集

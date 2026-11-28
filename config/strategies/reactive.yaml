@@ -1,6 +1,9 @@
-# 策略 A：反应式（基线）—— 只在健康度归零后才修，不做预防性养护
+# 策略 A1：反应式（现行养护模式）
+# 只在该边已经失效（health = 0 且被 close）之后才派工，占比最小、最保守。
 strategy: reactive
-description: "Reactive: repair only after failure. 代表现状养护模式，用于对照。"
-selection: none                 # 不主动派工；失效后按最低健康度排队
+description: "Reactive: repair only after failure. 代表现状养护模式。"
+trigger: on_failure            # 只有 health <= 0 的边进入候选
+selection: lowest_health_first
 budget_multiplier: 1.0
 preventive: false
+use_forecast: false

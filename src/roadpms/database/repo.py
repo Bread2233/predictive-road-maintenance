@@ -320,14 +320,23 @@ def scheduler_candidates(
     *,
     min_health_to_repair: float = 55.0,
     delay_value_per_pass: float = 0.05,
+    selection: str = "benefit_cost",
     limit: int = 20,
 ) -> list[dict[str, Any]]:
+    """派工候选。排序口径由 :selection 决定（见 scheduler.sql）。
+
+    selection='benefit_cost'          收益/成本比降序（priority_preventive）
+    selection='lowest_health_first'   健康度升序（uniform）
+    """
+    if selection not in ("benefit_cost", "lowest_health_first"):
+        raise ValueError(f"未知 selection={selection!r}")
     return _rows(
         con.execute(
             load_sql("scheduler.sql"),
             {
                 "min_health_to_repair": float(min_health_to_repair),
                 "delay_value_per_pass": float(delay_value_per_pass),
+                "selection": selection,
                 "limit": int(limit),
             },
         )

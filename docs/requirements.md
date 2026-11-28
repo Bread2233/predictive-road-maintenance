@@ -38,7 +38,7 @@
 | 5 | Maintenance Planning | `database/sql/scheduler.sql` + `maintenance/scheduler.py` | 预算内按收益/成本派工；高流量段优先，可逐条解释 |
 | 6 | 规模 | `config/scenario.yaml` + `scenario/*` | 主环线 50.00 km、20 个桥/隧、10,000 次过边、43,200 s |
 | 7 | 指标 | `analytics/kpi.py` + `v_network_uptime` | 网络可用率 %、健康方差时间序列（定义见 ADR-0001） |
-| 8 | 分析 | `analytics/lcca.py` + 三策略对比 | 反应式 / 优先级预防 / 均匀 三种策略的 $/(km·年) 对比（ADR-0006） |
+| 8 | 分析 | `analytics/lcca.py` + `analytics/compare.py` | 零养护 / 反应式 / 均匀 / 优先级预防 四臂的 $/(km·年)、可用率、失效次数对比（ADR-0006、0008） |
 
 ## 三个必须在实现前钉死的口径
 

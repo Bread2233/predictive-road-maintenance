@@ -24,12 +24,20 @@ def test_build_dry_run_reports_required_scale(capsys) -> None:
 
 
 @pytest.mark.integration
-@pytest.mark.parametrize("strategy", ["reactive", "uniform", "priority_preventive"])
+@pytest.mark.parametrize(
+    "strategy",
+    ["do_nothing", "reactive", "uniform", "priority_preventive"],
+)
 def test_sim_dry_run_for_every_strategy(capsys, strategy: str) -> None:
     assert sim_main(["--strategy", strategy, "--dry-run"]) == 0
     out = capsys.readouterr().out
     assert "43,200" in out or "总步数" in out
     assert "dry-run" in out
+    if strategy == "do_nothing":
+        # 零养护基线：预算必须真的是 0，否则 A0 与 A1 会退化成同一个臂
+        assert "预算 0" in out
+    else:
+        assert "250,000" in out
 
 
 @pytest.mark.integration

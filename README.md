@@ -40,7 +40,7 @@ config/*.yaml ──┐
                 │                                          │
         ┌───────▼──────────┐                    ┌──────────▼─────────┐
         │ dashboard  M6    │                    │ experiments  M7    │
-        │ Streamlit（后置）│                    │ 三策略对比跑批     │
+        │ Streamlit（后置）│                    │ 四臂对比跑批       │
         └──────────────────┘                    └────────────────────┘
 ```
 
@@ -58,6 +58,9 @@ python -m roadpms.database.migrate --db outputs/runs/dev/run.db
 
 # 3) 测试
 python -m pytest -q
+
+# 4) 四臂对比（P2 之后才有数据；零养护为基线）
+roadpms-compare --runs-dir outputs/runs --reference do_nothing
 ```
 
 > 若控制台脚本不在 PATH（Windows 用户级安装常见），等价写法：
@@ -85,8 +88,9 @@ docs/adr/               正式架构决策记录（交付物）
 
 ## 当前状态
 
-**P0 — 骨架完成**：34 个测试通过（1 个 skip 等校准）、5 个 CLI 可用、
-14 张表 / 5 个视图 / 2 个触发器、场景规划与三种策略配置就绪。
+**P0 — 骨架完成**：49 个测试通过（1 个 skip 等校准）、5 个 CLI 可用、
+14 张表 / 5 个视图 / 2 个触发器、场景规划与**四臂对比实验**（`do_nothing` /
+`reactive` / `uniform` / `priority_preventive`）定义就绪。
 下一步 P1：生成 50 km 路网与需求，并反解伤害系数。
 逐阶段进度见 `.agent/STATE.md`。
 

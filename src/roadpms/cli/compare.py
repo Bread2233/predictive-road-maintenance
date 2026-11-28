@@ -1,68 +1,70 @@
-"""roadpms-compare —— 三种养护策略的结果对比（读每个 run.db 的 v_run_summary）。"""
+"""roadpms-compare —— 四臂对比（do_nothing 为参考基线）。
+
+输出：策略级聚合表 + 相对基线的差值；可另存 Markdown / CSV 直接贴进报告。
+"""
 
 from __future__ import annotations
 
 import argparse
-import csv
-import sqlite3
 from pathlib import Path
 
+from roadpms.analytics.compare import (
+    aggregate_by_strategy,
+    compare_arms,
+    load_runs,
+    to_csv,
+    to_markdown,
+)
 from roadpms.cli import print_table
 from roadpms.common.paths import RUNS_DIR
-from roadpms.database import repo
-from roadpms.database.connection import connect
-
-_COLUMNS = [
-    ("strategy", "strategy"),
-    ("run_id", "run"),
-    ("passages", "过边"),
-    ("failures", "失效"),
-    ("repairs_done", "工单"),
-    ("agency_cost", "局方成本"),
-    ("user_cost", "用户成本"),
-    ("mean_health", "平均健康"),
-]
-
-
-def collect_runs(runs_dir: Path) -> list[dict]:
-    rows: list[dict] = []
-    for db_path in sorted(runs_dir.glob("*/run.db")):
-        try:
-            con = connect(db_path, readonly=True)
-        except sqlite3.DatabaseError:
-            continue
-        try:
-            summary = repo.run_summary(con)
-        except sqlite3.OperationalError:
-            summary = []
-        finally:
-            con.close()
-        if summary:
-            row = summary[0]
-            row.setdefault("strategy", db_path.parent.name)
-            rows.append(row)
-    return rows
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="roadpms-compare", description="多策略结果对比")
+    parser = argparse.ArgumentParser(prog="roadpms-compare", description="四臂对比（相对 do_nothing）")
     parser.add_argument("--runs-dir", default=str(RUNS_DIR))
-    parser.add_argument("--csv", default=None, help="另存为 CSV")
+    parser.add_argument("--reference", default="do_nothing", help="参考臂（默认 do_nothing）")
+    parser.add_argument("--markdown", default=None, help="另存 Markdown 表格")
+    parser.add_argument("--csv", default=None, help="另存 CSV")
+    parser.add_argument("--by-run", action="store_true", help="按单次运行列出（不聚合 seed）")
     args = parser.parse_args(argv)
 
-    rows = collect_runs(Path(args.runs_dir))
-    print(f"策略对比（{len(rows)} 次运行）")
-    print_table(rows, _COLUMNS, empty="（还没有运行结果，先跑 roadpms-sim）")
+    runs = load_runs(args.runs_dir)
+    if not runs:
+        print("（还没有可对比的运行结果，先跑 roadpms-sim 或 experiments.run_all）")
+        return 0
 
-    if args.csv and rows:
-        target = Path(args.csv)
+    rows = runs if args.by_run else aggregate_by_strategy(runs)
+    rows = compare_arms(rows, reference=args.reference)
+
+    print(f"对比 {len(rows)} 行（参考臂：{args.reference}）")
+    print_table(
+        rows,
+        [
+            ("strategy", "策略"),
+            ("n_seeds", "seeds"),
+            ("uptime_pct", "可用率%"),
+            ("health_variance", "健康方差"),
+            ("failures", "失效"),
+            ("repairs_done", "工单"),
+            ("agency_cost", "局方成本"),
+            ("user_cost", "用户成本"),
+            ("lcc", "LCC"),
+            ("d_uptime_pp", "Δ可用率pp"),
+            ("d_lcc", "ΔLCC"),
+            ("benefit_per_extra_agency_dollar", "每多花1元省"),
+        ],
+    )
+
+    if args.reference not in {row["strategy"] for row in rows}:
+        print(f"\n[warn] 参考臂 {args.reference!r} 不在结果里，差值列留空。")
+
+    if args.markdown:
+        target = Path(args.markdown)
         target.parent.mkdir(parents=True, exist_ok=True)
-        with target.open("w", encoding="utf-8", newline="") as handle:
-            writer = csv.DictWriter(handle, fieldnames=[key for key, _ in _COLUMNS])
-            writer.writeheader()
-            for row in rows:
-                writer.writerow({key: row.get(key) for key, _ in _COLUMNS})
-        print(f"\nCSV 已保存：{target}")
+        target.write_text(to_markdown(rows), encoding="utf-8")
+        print(f"\nMarkdown 已保存：{target}")
+    if args.csv:
+        print(f"CSV 已保存：{to_csv(rows, args.csv)}")
     return 0
 
 

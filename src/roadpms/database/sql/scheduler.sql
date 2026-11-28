@@ -2,7 +2,11 @@
 -- scheduler.sql — 养护候选排序（SQL 侧的"优先级决策"）
 -- 处治选择按健康度分档；收益/成本比 = 期望避免失效损失 / 修复成本。
 -- 预算与产能约束由 maintenance/scheduler.py 在排序结果上做贪心（ADR-0004）。
--- 参数：:min_health_to_repair  :delay_value_per_pass  :limit
+--
+-- 参数：
+--   :selection  'benefit_cost' | 'lowest_health_first'
+--   :min_health_to_repair  :delay_value_per_pass  :limit
+-- 排序逻辑留在 SQL 里（不变量），所以策略差异只体现为参数，不体现为代码分支。
 -- ============================================================================
 WITH candidate AS (
   SELECT c.edge_id, c.asset_type, c.health, c.status,
@@ -45,5 +49,11 @@ SELECT
   , 4) AS benefit_cost_ratio
 FROM choice ch
 JOIN treatment_catalog tc ON tc.treatment = ch.treatment
-ORDER BY benefit_cost_ratio DESC, ch.priority_score DESC
+ORDER BY
+  CASE WHEN :selection = 'benefit_cost' THEN
+    ((100.0 - ch.health) / 100.0 * COALESCE(ch.passes, 0) * :delay_value_per_pass)
+    / NULLIF(tc.cost_per_m * ch.length_m, 0)
+  END DESC,
+  CASE WHEN :selection = 'lowest_health_first' THEN ch.health END ASC,
+  ch.priority_score DESC
 LIMIT :limit;

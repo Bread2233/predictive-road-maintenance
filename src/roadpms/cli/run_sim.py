@@ -1,4 +1,10 @@
-"""roadpms-sim —— 跑一次仿真（P0：可 --dry-run 打印按口径计划的运行）。"""
+"""roadpms-sim —— 跑一次仿真（P0：可 --dry-run 打印按口径计划的运行）。
+
+四臂差异只来自 `config/strategies/*.yaml` 的两个字段（ADR-0008）：
+    trigger    never | on_failure | preventive
+    selection  none | lowest_health_first | benefit_cost
+因此 CLI 不需要为每个策略写分支。
+"""
 
 from __future__ import annotations
 
@@ -19,11 +25,14 @@ def main(argv: list[str] | None = None) -> int:
                         help="config/strategies/ 下的策略名")
     parser.add_argument("--run-id", default=None)
     parser.add_argument("--db", default=None, help="显式指定 DB 路径")
+    parser.add_argument("--seed", type=int, default=None,
+                        help="覆盖 simulation.seed（配对实验用：各臂同 seed）")
     parser.add_argument("--steps", type=positive_int, default=None, help="覆盖总步数（冒烟用）")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
 
-    config = load_bundle(scenario=args.scenario, strategy=args.strategy)
+    overrides = {"simulation": {"seed": args.seed}} if args.seed is not None else None
+    config = load_bundle(scenario=args.scenario, strategy=args.strategy, overrides=overrides)
     plan = plan_network(config)
 
     step_length = config.as_float("simulation.step_length_s")
@@ -34,19 +43,29 @@ def main(argv: list[str] | None = None) -> int:
     kpi_every = int(config.as_float("simulation.kpi_interval_s") / step_length)
     scheduler_every = int(config.as_float("scheduler.interval_steps"))
 
+    trigger = str(config.get("policy.trigger", "preventive"))
+    selection = str(config.get("policy.selection", "benefit_cost"))
+    multiplier = config.as_float("policy.budget_multiplier") if config.get(
+        "policy.budget_multiplier") is not None else 1.0
+    window_budget = config.as_float("budget.per_window") * multiplier
+    max_orders = int(config.as_float("budget.max_orders_per_window") * (0 if multiplier == 0 else 1))
+
     run_id = args.run_id or new_run_id(args.strategy)
     db_path = Path(args.db) if args.db else RUNS_DIR / run_id / "run.db"
 
     print(f"运行规划 : {run_id}")
-    print(f"  策略      : {args.strategy} "
-          f"({config.get('policy.selection', '-')})")
+    print(f"  策略      : {args.strategy} (trigger={trigger}, selection={selection})")
+    print(f"  seed      : {config.as_int('simulation.seed')}")
     print(f"  总步数    : {total_steps:,}（{total_steps * step_length:,.0f} s）")
     print(f"  目标过边  : {target_passes:,} → 每边 ≈ {target_passes // plan.segments} 次")
     print(f"  快照/预测 : 每 {snapshot_every:,} 步；Top-N 视野 "
           f"{config.as_int('scheduler.forecast_horizon_steps'):,} 步")
     print(f"  KPI       : 每 {kpi_every:,} 步")
-    print(f"  调度      : 每 {scheduler_every:,} 步，预算 "
-          f"{config.as_float('budget.per_window'):,.0f}")
+    if window_budget > 0:
+        print(f"  调度      : 每 {scheduler_every:,} 步，预算 {window_budget:,.0f}"
+              f"（上限 {max_orders} 单/窗口）")
+    else:
+        print(f"  调度      : 每 {scheduler_every:,} 步，预算 0 → 不派工（零养护基线）")
     print(f"  DB        : {db_path}")
 
     if args.dry_run:
