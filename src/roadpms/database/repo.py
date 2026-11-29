@@ -103,6 +103,51 @@ def seed_edges(con: sqlite3.Connection, edges: Iterable[Mapping[str, Any]]) -> i
     return len(payload)
 
 
+def seed_assets(con: sqlite3.Connection, assets: Iterable[Mapping[str, Any]]) -> int:
+    """登记桥/隧资产（网络重要性、绕行距离、重建单价——LCCA 的资产基准）。"""
+    payload = [
+        {
+            "asset_id": a["asset_id"],
+            "edge_id": a["edge_id"],
+            "asset_type": a["asset_type"],
+            "road_name": a.get("road_name"),
+            "length_m": float(a["length_m"]),
+            "lanes": int(a["lanes"]),
+            "speed_limit_ms": float(a["speed_limit_ms"]),
+            "criticality": float(a["criticality"]),
+            "detour_km": float(a["detour_km"]),
+            "replacement_cost": float(a["replacement_cost"]),
+            "build_year": int(a["build_year"]) if a.get("build_year") is not None else None,
+        }
+        for a in assets
+    ]
+    if not payload:
+        return 0
+    con.executemany(
+        """
+        INSERT INTO network_asset
+            (asset_id, edge_id, asset_type, road_name, length_m, lanes, speed_limit_ms,
+             criticality, detour_km, replacement_cost, build_year)
+        VALUES (:asset_id, :edge_id, :asset_type, :road_name, :length_m, :lanes,
+                :speed_limit_ms, :criticality, :detour_km, :replacement_cost, :build_year)
+        ON CONFLICT(asset_id) DO UPDATE SET
+            edge_id          = excluded.edge_id,
+            asset_type       = excluded.asset_type,
+            road_name        = excluded.road_name,
+            length_m         = excluded.length_m,
+            lanes            = excluded.lanes,
+            speed_limit_ms   = excluded.speed_limit_ms,
+            criticality      = excluded.criticality,
+            detour_km        = excluded.detour_km,
+            replacement_cost = excluded.replacement_cost,
+            build_year       = excluded.build_year
+        """,
+        payload,
+    )
+    con.commit()
+    return len(payload)
+
+
 # ---------------------------------------------------------------------------
 # 运行生命周期
 # ---------------------------------------------------------------------------

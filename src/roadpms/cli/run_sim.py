@@ -75,13 +75,27 @@ def main(argv: list[str] | None = None) -> int:
     from roadpms.simulation.runner import SimulationRunner
 
     try:
-        result = SimulationRunner(config, run_id=run_id, db_path=db_path).run()
-    except NotImplementedError as exc:
-        print(f"\n[P2 未实现] {exc}")
+        result = SimulationRunner(
+            config,
+            run_id=run_id,
+            db_path=db_path,
+            steps=args.steps,
+            strategy=args.strategy,
+        ).run()
+    except FileNotFoundError as exc:
+        print(f"\n[缺少场景文件] {exc}")
         return 3
 
-    print(f"\n完成：{result.steps:,} 步 / {result.passages:,} 次过边 / "
-          f"{result.wall_clock_s:.1f} s → {result.db_path}")
+    drift = (result.passages - target_passes) / target_passes
+    print(
+        f"\n完成：{result.steps:,} 步 / {result.passages:,} 次过边"
+        f"（目标 {target_passes:,}，偏差 {drift * 100:+.2f}%）"
+    )
+    print(
+        f"      失效 {result.failures} 次 / 平均健康度 {result.mean_health:.1f}"
+        f" / {result.wall_clock_s:.1f} s"
+    )
+    print(f"      → {result.db_path}")
     return 0
 
 

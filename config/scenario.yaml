@@ -3,6 +3,8 @@
 # 所有数值只在这里定义；文档/代码引用键名，不重复数值。
 # ============================================================================
 
+scenario_name: ring50            # 写进 sim_run.scenario（报告/对比用）
+
 network:
   topology: ring_with_relief      # 三车道主环线 + 平行辅路 + 横向联络线（封路必须有替代路径）
   target_length_km: 50.0          # 主环线目标总长
@@ -36,6 +38,9 @@ simulation:
   damage_time_compression: 1.0    # 每一步代表的真实损伤时长倍率（P1 校准）
   snapshot_interval_s: 60         # 写入 edge_health_history 的快照间隔
   kpi_interval_s: 300             # 写入 kpi_timeseries 的间隔
+  # 过边总数的允许偏差（相对 target_edge_passes）。超出即判本次运行无效：
+  # 规模口径偏了，后面所有 LCC / 可用率结论都不可比。
+  passage_tolerance: 0.05
 
 demand:
   # ★ 10,000 是过边次数，不是车辆数；车辆数由 scenario/demand.py 反解整数解。

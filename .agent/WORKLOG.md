@@ -92,3 +92,29 @@ GitHub 化 + 路网落地。
 - P2 TraCI 主循环未做。
 - R-5：预算梯度可能被 `max_orders_per_window` 吞掉，P7 前要改成累计预算。
 
+## 2026-11-29  P2  [result]
+TraCI 主循环跑通，数据面可对账。
+
+改动：
+- `simulation/subscriptions.py`：`EdgeOccupancy` 边订阅差分（O(边)，排序确定）
+- `simulation/collectors.py`：`TrafficAccumulator`（窗口内 passes/truck/均速/车·秒延误）
+- `simulation/runner.py`：主循环（step → 差分 → 批量 INSERT → 快照 → KPI → 窗口），
+  事务边界 = 调度窗口，规模断言 `simulation.passage_tolerance`
+- `database/bootstrap.py`：sim_run / sim_param / treatment_catalog / edge / asset 登记
+- `database/repo.py`：`seed_assets`
+- `cli/run_sim.py`：真正调用 runner，打印偏差/失效/平均健康度
+- `config/scenario.yaml`：`scenario_name`、`passage_tolerance`
+- 测试：`test_edge_occupancy.py`（6）、`test_collectors.py`（7）、
+  `test_runner_sumo.py`（needs_sumo，30 min 切片）
+- ADR-0012
+
+验证：
+- 完整 12 h 运行：10,000 次过边（偏差 0.00%）/ 670 车 / 15 次失效 /
+  144 KPI / 18,000 快照 / 300 交通窗口 / 28 s
+- 四臂数据面哈希一致（do_nothing 与 reactive，3,600 步）
+- `python -m pytest` → 90 passed
+
+遗留：
+- P3 执行器（限速/封道）未接：`closed_lanes` 恒 0、uptime 恒 100%。
+- 调度派工与工单完工未接：`work_order` 仍为空。
+

@@ -82,8 +82,8 @@ roadpms-build --dry-run
 # 2) 校准损伤系数（改车队/需求后必须重跑；漂移即返回非零）
 roadpms-calibrate
 
-# 3) 建 schema（幂等）
-python -m roadpms.database.migrate --db outputs/runs/dev/run.db
+# 3) 跑一次完整仿真（12 h 加速窗口，约 30 s；自动建库 + 迁移）
+roadpms-sim --strategy priority_preventive
 
 # 4) 测试
 python -m pytest -q
@@ -123,7 +123,7 @@ docs/adr/                     正式架构决策记录（交付物）
 - [x] **P1a** 50 km 路网（100 条边，单点封闭可绕行）
 - [x] **P1b** 需求（670 车次 / 10,000 过边 / 2.02× 流量差异）
 - [x] **P1c** 伤害系数校准（15/20 资产会失效，1.6 次上限）
-- [ ] **P2** TraCI 主循环（过边检测 → 批量插入）
+- [x] **P2** TraCI 主循环（10,000 次过边一行不差，15 次失效，28 s）
 - [ ] **P3** 失效执行器（限速 / 封道 / 绕行）
 - [ ] **P4** 预测命中率实验
 - [ ] **P5** 图表 + HTML 报告（含四臂对比页）
@@ -137,8 +137,9 @@ docs/adr/                     正式架构决策记录（交付物）
 `.agent/` 与 `docs/adr/` 记录了这个项目**怎么被做出来**的：当前状态、未决假设、
 每条决策的复议条件、以及被推翻过的想法。代码只说明"是什么"，这两处说明"为什么"。
 
-- `docs/adr/` — 11 份正式决策记录（可用率口径、损伤模型、预测方法、调度目标、
-  路网拓扑、LCCA 边界、第三方许可、实验设计、路网细化、需求设计、校准口径）
+- `docs/adr/` — 12 份正式决策记录（可用率口径、损伤模型、预测方法、调度目标、
+  路网拓扑、LCCA 边界、第三方许可、实验设计、路网细化、需求设计、校准口径、
+  仿真主循环）
 - `.agent/` — 工作记忆（STATE / DECISIONS / OPEN / WORKLOG / COLDSTART）
 
 > 如果这个仓库被用于课程提交，按 `SUBMISSION_CHECKLIST.md` 删除 `.agent/`；
