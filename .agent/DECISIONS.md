@@ -103,3 +103,13 @@
 - 代价：用户延误被高估（R-7）——静态路由让车排队爬完，现实中会绕行
 - 复议触发：辅路加容量/排队模型 + 路径选择模型；或需求换成点对点 OD（O-10）
 - 详见 `docs/adr/0015-rerouting-scale.md`
+## D-016 预测：修好盲区，但不接调度（视野决定上限）
+- 阶段：P4（ADR-0003 的验收条款被命中：命中率 < 60%）
+- 选择：`forecast.sql` = 斜率 + 长期车流损伤速率下限；返回 `risk_kind`（failed/forecast）；
+  `use_forecast` 从四臂配置删除；调度继续用 `expected_loss`
+- 放弃：把预测接进候选集。1,000 步视野内能预警的边（health < 4）本来就低于
+  `min_health_to_repair`（55），接进去是空操作
+- 数据：1,000 步 recall 32–77%（基线"按健康度"76–94%）；3,600 步 recall 74–81%
+- 代价：`priority_preventive` 的预测 recall（32–41%）低于基线，必须写进报告
+- 复议触发：horizon 放到 ≥ 3,600 步并重跑 A3 vs A2；或改用复合泊松跳过程算失效概率
+- 详见 `docs/adr/0016-forecast-revisited.md`

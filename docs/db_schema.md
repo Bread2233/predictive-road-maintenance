@@ -26,14 +26,16 @@
 
 | 视图 | 用途 |
 |---|---|
-| `v_edge_risk` | 最近 10 个快照的回归斜率与剩余寿命（固定窗口的"快速查看版"） |
+| `v_edge_risk` | 最近 10 个快照的斜率、车流下限与剩余寿命；含 `risk_kind`（fixed 窗口的"快速查看版"） |
 | `v_top5_at_risk` | 无视野限制的 Top-5 |
 | `v_maintenance_candidates` | 优先级打分（权重读 `sim_param`） |
 | `v_network_uptime` | 每次运行的可用率/方差汇总 |
 | `v_run_summary` | 单次运行一页摘要 |
 
-> 正式的风险查询用 `sql/forecast.sql`（可传 `horizon_steps` / `k_samples`）。
-> 视图没有参数，所以保留固定窗口版本；两者算法一致，改动须同步（有测试兜底）。
+> 正式的风险查询用 `sql/forecast.sql`（可传 `horizon_steps` / `k_samples` / `as_of_step`）。
+> 视图没有参数，所以保留固定窗口版本；两者算法一致（斜率 + 车流下限，ADR-0016），
+> 改动须同步（有测试兜底）。`risk_kind='failed'` 表示已经失效（health = 0），
+> 必须出现在榜上——旧版把它们过滤掉，会报"暂无风险边"。
 
 ## 触发器
 

@@ -347,7 +347,14 @@ def forecast(
     k_samples: int | None = None,
     horizon_steps: int | None = None,
     limit: int = 5,
+    as_of_step: int | None = None,
+    include_failed: bool = True,
 ) -> list[dict[str, Any]]:
+    """Top-N 风险边。
+
+    ``as_of_step`` 只使用不晚于该步的快照（回放评估用；None = 全部历史）。
+    ``include_failed=False`` 只返回尚未失效的预测（命中率评估用）。
+    """
     resolved_run = run_id or latest_run(con)
     if resolved_run is None:
         return []
@@ -356,6 +363,8 @@ def forecast(
         "k_samples": int(k_samples or get_param(con, "forecast_k_samples", 10)),
         "horizon_steps": int(horizon_steps or get_param(con, "forecast_horizon_steps", 1000)),
         "limit": int(limit),
+        "as_of_step": int(as_of_step if as_of_step is not None else 2_147_483_647),
+        "include_failed": 1 if include_failed else 0,
     }
     return _rows(con.execute(load_sql("forecast.sql"), params))
 

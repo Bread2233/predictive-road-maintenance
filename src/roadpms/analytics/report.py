@@ -77,8 +77,10 @@ def render_run_report(con: sqlite3.Connection, out_path: str | Path) -> Path:
             [
                 ("edge_id", "edge"),
                 ("asset_type", "type"),
+                ("risk_kind", "类型"),
                 ("health", "health"),
                 ("health_per_step", "dh/step"),
+                ("assumed_loss_per_min", "dh/min"),
                 ("steps_to_failure", "剩余步数"),
                 ("passes", "累计过边"),
             ],

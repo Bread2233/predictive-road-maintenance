@@ -7,7 +7,9 @@
 -- 最新的那一次运行（一次运行一个 DB 文件；此子查询让视图无需传参）
 -- ---------------------------------------------------------------------------
 -- 用法提示：正式的风险查询请用 database/sql/forecast.sql（可传 horizon / k 参数）。
--- 本视图是固定窗口（最近 10 个快照）的"快速查看版"。
+-- 本视图是固定窗口（最近 10 个快照）的"快速查看版"，口径与 forecast.sql 一致：
+--   1) 已失效（health = 0）也要出现（risk_kind='failed'），不能报"暂无风险边"；
+--   2) 斜率以长期车流损伤速率为下限（ADR-0016），否则平台段斜率 0 会被当成"永不失效"。
 CREATE VIEW IF NOT EXISTS v_edge_risk AS
 WITH latest AS (
   SELECT run_id FROM sim_run ORDER BY started_at DESC, rowid DESC LIMIT 1
@@ -17,6 +19,16 @@ recent AS (
          ROW_NUMBER() OVER (PARTITION BY h.edge_id ORDER BY h.step DESC) AS rn
     FROM edge_health_history h
    WHERE h.run_id = (SELECT run_id FROM latest)
+),
+span AS (
+  SELECT COALESCE(MAX(step), 1) AS elapsed FROM recent WHERE rn = 1
+),
+traffic_rate AS (
+  SELECT p.edge_id,
+         SUM(p.damage_delta) * 1.0 / (SELECT elapsed FROM span) AS loss_per_step
+    FROM passage_event p
+   WHERE p.run_id = (SELECT run_id FROM latest)
+   GROUP BY p.edge_id
 ),
 win AS (
   SELECT edge_id, step, health FROM recent WHERE rn <= 10
@@ -45,11 +57,15 @@ SELECT e.edge_id,
        e.status,
        s.n AS samples,
        ROUND(s.dh_per_step, 6) AS health_per_step,
-       CASE WHEN s.dh_per_step < 0 AND e.health > 0
-            THEN ROUND(e.health / (-s.dh_per_step), 1)
+       ROUND(MAX(-s.dh_per_step, COALESCE(rt.loss_per_step, 0)), 6) AS assumed_loss_per_step,
+       CASE WHEN e.health <= 0 THEN 'failed' ELSE 'forecast' END AS risk_kind,
+       CASE WHEN e.health <= 0 THEN 0.0
+            WHEN MAX(-s.dh_per_step, COALESCE(rt.loss_per_step, 0)) > 0
+            THEN ROUND(e.health / MAX(-s.dh_per_step, COALESCE(rt.loss_per_step, 0)), 1)
        END AS steps_to_failure
   FROM edge_health e
-  JOIN slope s        ON s.edge_id = e.edge_id
+  JOIN slope s              ON s.edge_id = e.edge_id
+  LEFT JOIN traffic_rate rt ON rt.edge_id = e.edge_id
   LEFT JOIN network_asset a ON a.edge_id = e.edge_id;
 
 -- ---------------------------------------------------------------------------

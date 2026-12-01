@@ -225,6 +225,65 @@ def test_top5_view_is_consistent_with_forecast(db) -> None:
     assert view_rows[0]["edge_id"] == "I_0"
 
 
+def test_forecast_shows_already_failed_edges(db) -> None:
+    """health = 0 的边必须出现在榜上（旧版用 health > 0 把它们藏了）。"""
+    db.executemany(
+        "INSERT INTO edge_health_history (run_id, step, edge_id, health, status) "
+        "VALUES ('R1', ?, 'I_0', ?, 'failed')",
+        [(0, 40.0), (60, 20.0), (120, 0.0)],
+    )
+    db.commit()
+    rows = repo.forecast(db, run_id="R1", k_samples=3, horizon_steps=1000, limit=5)
+    assert [row["edge_id"] for row in rows] == ["I_0"]
+    assert rows[0]["risk_kind"] == "failed"
+    assert rows[0]["steps_to_failure"] == 0.0
+
+
+def test_forecast_uses_traffic_rate_when_slope_is_flat(db) -> None:
+    """平台段（斜率恰好 0）不能推出"永不失效"——用长期车流损伤速率兜底（ADR-0016）。"""
+    db.executemany(
+        "INSERT INTO edge_health_history (run_id, step, edge_id, health, status) "
+        "VALUES ('R1', ?, 'I_0', 5.0, 'ok')",
+        [(0,), (60,), (120,)],
+    )
+    # 先以 0 损伤插入（避开扣血触发器），再改成累计 60 点 / 120 步 = 0.5 点/步
+    db.execute(
+        "INSERT INTO passage_event "
+        "(run_id, step, veh_id, vclass, weight_t, edge_id, speed_ms, damage_delta) "
+        "VALUES ('R1', 120, 'v1', 'truck', 26.0, 'I_0', 25.0, 0.0)"
+    )
+    db.execute("UPDATE passage_event SET damage_delta = 60.0 WHERE veh_id = 'v1'")
+    db.commit()
+
+    rows = repo.forecast(db, run_id="R1", k_samples=3, horizon_steps=1000)
+    assert rows and rows[0]["rate_source"] == "traffic"
+    assert rows[0]["steps_to_failure"] == pytest.approx(10.0, rel=1e-6)
+
+
+def test_forecast_evaluation_scores_a_textbook_decline(db) -> None:
+    """回放评估器本身要能算对：一条线性下滑的边，失效前必须被预警。"""
+    db.executemany(
+        "INSERT INTO edge_health_history (run_id, step, edge_id, health, status) "
+        "VALUES ('R1', ?, 'I_0', ?, 'ok')",
+        [(step, 100.0 - step / 6.0) for step in range(0, 601, 60)],
+    )
+    db.execute(
+        "INSERT INTO failure_event (run_id, step, edge_id, action, health_before) "
+        "VALUES ('R1', 600, 'I_0', 'close', 0.0)"
+    )
+    db.commit()
+
+    from roadpms.analytics.forecast_eval import evaluate_forecast
+
+    score = evaluate_forecast(
+        db, "R1", horizon_steps=1000, k_samples=3, limit=5, stride_steps=60
+    )
+    assert score.actual_total > 0
+    assert score.hits > 0
+    assert score.recall >= 0.85
+    assert score.median_lead_steps is not None and score.median_lead_steps > 0
+
+
 # ---------------------------------------------------------------------------
 # 调度：优先级 + 处治选择 + 收益成本比
 # ---------------------------------------------------------------------------

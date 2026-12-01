@@ -187,3 +187,32 @@ TraCI 主循环跑通，数据面可对账。
 遗留：
 - O-10：真实路径选择需要辅路容量/排队 + 路径选择模型 + "计划/实际过边"两栏口径，三件一起做
 - R-7：用户延误被高估，报告里不能单靠用户成本论证"不修更贵"
+## 2026-12-02  session 07  P4 预测（命中率实测 + 修盲区）
+
+[intent] 修 `forecast` 对 health=0 的漏报，做 Top-5 命中率，决定 `use_forecast` 去留。
+
+[result]
+三件事都做了，结论是"修好盲区，但预测在 1,000 步视野下没跑赢看健康度"。
+
+改动：
+- `database/sql/forecast.sql`：新增 `risk_kind`（failed/forecast，已失效的边必须上榜）、
+  `as_of_step`（回放只用当时可见的快照）、`include_failed`（评估只看未失效）；
+  斜率加**长期车流损伤速率下限**（`max(−dh, Σdamage/已运行步数)`），修掉"平台段斜率 0
+  → 剩余寿命 ∞ → 不预警"；新增 `rate_source` 便于审计
+- `database/sql/004_views.sql`：`v_edge_risk` 同步同一口径（R-4）
+- `analytics/forecast_eval.py`：回放整条 run 算 P/R，并与"按健康度取最低 5 条"对比
+- `cli/forecast.py`：`--evaluate`；表格新增 类型/速率来源
+- `repo.forecast`：`as_of_step` / `include_failed`
+- 四臂配置：删除从未被读取的 `use_forecast`
+- ADR-0016；同步 ADR-0003（复议结果）、methodology §3.1、requirements、db_schema、OPEN
+
+验证：
+- `python -m pytest`：122 passed（+3：已失效上榜、车流下限、评估器自检）
+- 修复前 recall：0–35%；修复后：A0 65–77%、A1 同、A2 47–49%、A3 32–41%
+- 基线（按健康度）：76–94% —— 预测仍输
+- 视野敏感性（do_nothing_s42）：1,000 步 R=65.3%、3,600 步 R=77.2%、10,800 步 R=63.5%
+- 根因：1,000 步 = 16.7 min，从 50 点掉到 0 要 ~4 h，视野内只能预警 health < 4 的边
+
+遗留：
+- O-11：视野与退化速率不匹配；要接预测先改 horizon ≥ 3,600 并重跑 A3 vs A2
+- 下一步 P7：LCC 年化（否则"不修最省"）

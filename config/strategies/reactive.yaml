@@ -6,4 +6,3 @@ trigger: on_failure            # 只有 health <= 0 的边进入候选
 selection: lowest_health_first
 budget_multiplier: 1.0
 preventive: false
-use_forecast: false

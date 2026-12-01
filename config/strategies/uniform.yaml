@@ -6,4 +6,3 @@ trigger: preventive
 selection: lowest_health_first
 budget_multiplier: 1.0
 preventive: true
-use_forecast: false
