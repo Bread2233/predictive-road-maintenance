@@ -35,7 +35,7 @@
 | `do_nothing` | `never` | `none` | 0 | 不作为的代价是多少 |
 | `reactive` | `on_failure` | `lowest_health_first` | 1× | 现状养护模式 |
 | `uniform` | `preventive` | `lowest_health_first` | 1× | 只做预防、不看流量 |
-| `priority_preventive` | `preventive` | `benefit_cost` | 1× | 本文主张 |
+| `priority_preventive` | `preventive` | `expected_loss` | 1× | 本文主张 |
 
 四臂**没有代码分支**：差异全部来自 `config/strategies/*.yaml` 的三个字段，
 排序仍在 `database/sql/scheduler.sql`。`do_nothing` 依然执行限速与封道，

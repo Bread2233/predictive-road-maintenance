@@ -1,6 +1,7 @@
 # ADR-0004 调度目标：收益/成本比 + 预算贪心
 
-- **状态**：已采纳（SQL 排序 + Python 贪心已实现）
+- **状态**：已采纳；**排序口径已于 2026-11-30 被 ADR-0014 复议替换**
+  （两段式结构、预算贪心、处治分档不变，只把 `benefit_cost` 换成 `expected_loss`）
 - **日期**：2026-11-27
 
 ## 背景
@@ -19,6 +20,10 @@
    修复成本     = cost_per_m(treatment) · length_m
    ```
    `treatment` 按健康度分档：`≤5 rebuild`、`≤30 rehab`、其余 `patch`。
+
+   > ⚠️ 2026-11-30 复议：预算实测从不绑定（2.8 M < 4 M），除以成本会让排序
+   > 系统性回避 rebuild——A3 曾出现"给 53 分的边打补丁、任 10 条边死掉"。
+   > 现行口径见 `docs/adr/0014-priority-objective.md`（`expected_loss = 缺口 × 流量`）。
 
 2. **Python 负责约束**（`maintenance/scheduler.py#greedy_budget_selection`）：
    按排序结果依次放入预算（`budget.per_window`）与产能

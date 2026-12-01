@@ -7,6 +7,13 @@ scheduler:
   interval_steps: 3600          # 每模拟小时评估一次
   forecast_horizon_steps: 1000  # 与题目「未来 1000 步」对齐（ADR-0003）
   min_health_to_repair: 55.0    # 高于此不做预防性养护
+  candidate_limit: 50           # 每窗口最多取多少候选（排序后截断，防止视图全表扫）
+  # 动员时间：下单到进场。工单在 created_step + 此值 开工（P3 的"完工率"由此产生）
+  order_start_delay_s: 600
+  # 每次过边的期望用户成本（货币/次）。A3 的排序只用「健康缺口 × 流量」的
+  # 相对大小，该系数不影响名次；保留它是为了让 expected_failure_cost 可读：
+  #   用户延误单价 12 /h × 假设每次过边多花 60 s = 12 × 60 / 3600 = 0.20
+  delay_value_per_pass: 0.20
   weights:
     health: 0.40
     traffic: 0.25
@@ -19,7 +26,14 @@ budget:
   #   reactive 会退化成 do_nothing（有测试兜底：test_every_treatment_is_fundable_in_one_window）。
   # 同时必须 < 把所有边补一遍的钱（25 × 240k = 6M），否则优先级没有意义。
   per_window: 4000000           # 每个调度窗口可用资金（货币单位）
-  max_orders_per_window: 3      # 施工队产能上限（与预算共同构成双约束）
+  # ★ 施工队数量 = **同时在场**的工作面上限（不是"每窗口下单数"）。
+  #   rebuild 工期 4 h 而调度窗口 1 h，按"每窗口 3 单"会同时开 12 个工作面，
+  #   等于凭空多出 9 支施工队（A1 实测 8 单只完工 3 单）。
+  #   产能必须落在"稀缺但不绝望"的区间，否则优先级无从体现：
+  #     12 h 总损伤 ≈ 25 段 × 93 点 ≈ 2,300 点；patch 一次回 25 点 → 需 ~93 次。
+  #     每小时派一次 → 每支队伍每小时 1 单 → 3 队 = 36 次 = 39%（无解）；
+  #     5 队 = 60 次 = 65%（稀缺，选谁修才有意义）。
+  max_orders_per_window: 5
 
 treatments:
   # health_gain 为修复后健康度增量（上限 100）；max_health_before 为适用上限
@@ -48,6 +62,12 @@ cost_model:
   voc_per_veh_km: 0.18              # 车辆运营成本
   discount_rate: 0.05               # LCCA 折现率
   analysis_years: 20                # 分析期（年）
+
+work_zone:
+  speed_kmh: 60               # 施工区限速（与健康度限速取更严者）
+  # 是否允许把一条边封到 0 车道。全封必须先有动态绕行，否则车只会在上游排队
+  # 直到 SUMO 传送，过边计数静默变少（ADR-0012 的 10,000 就会偏）。
+  allow_full_closure: false
 
 failure_actuator:
   # 健康度 → TraCI 动作 的分级（与 edge_health.status 对应）

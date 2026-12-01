@@ -24,11 +24,14 @@
 | A0 `do_nothing` | `never` | `none` | 0 | 零养护基线 |
 | A1 `reactive` | `on_failure` | `lowest_health_first` | 1× | 坏了才修（现状模式） |
 | A2 `uniform` | `preventive` | `lowest_health_first` | 1× | 预防性、只看健康度 |
-| A3 `priority_preventive` | `preventive` | `benefit_cost` | 1× | 预防性 + 收益/成本排序（本文主张） |
+| A3 `priority_preventive` | `preventive` | `expected_loss` | 1× | 预防性 + 期望损失排序（本文主张） |
 
 **A0 的"不采取措施"指不养护，不是不设限速。**
 `failure_actuator` 在四只臂里都生效（`health=0 → 10 km/h + 封 2 车道`）。
 若 A0 连限速都关掉，就变成"桥塌了还让车 100 km/h 冲过去"，那不是基线，是造假。
+
+A3 的排序口径原为 `benefit_cost`，P3a 实测后改为 `expected_loss`
+（预算不绑定 → 除以成本会回避大修），见 ADR-0014。
 
 实现上四只臂**没有代码分支**：差异全部由 `config/strategies/*.yaml` 的
 `trigger` / `selection` / `budget_multiplier` 表达，排序仍在 `scheduler.sql`。

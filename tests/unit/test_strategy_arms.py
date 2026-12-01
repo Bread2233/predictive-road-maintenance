@@ -43,7 +43,7 @@ def test_arm_semantics_table() -> None:
     expected = {
         "reactive": ("on_failure", "lowest_health_first"),
         "uniform": ("preventive", "lowest_health_first"),
-        "priority_preventive": ("preventive", "benefit_cost"),
+        "priority_preventive": ("preventive", "expected_loss"),
     }
     for arm, (trigger, selection) in expected.items():
         cfg = load_strategy(arm)

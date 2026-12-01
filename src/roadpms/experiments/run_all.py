@@ -21,6 +21,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import sqlite3
 from pathlib import Path
 
@@ -69,14 +70,19 @@ def main(argv: list[str] | None = None) -> int:
 
     runs_dir = Path(args.runs_dir)
     failures: list[str] = []
+    produced: list[str] = []
 
     for strategy in args.strategies:
         for seed in args.seeds:
             run_id = f"{strategy}_s{seed}"
+            produced.append(run_id)
             db_path = runs_dir / run_id / "run.db"
             if not args.force and _is_finished(db_path):
                 print(f"[skip] {run_id} 已完成")
                 continue
+            if db_path.exists():
+                # 旧库必须删掉：sim_run.run_id 是主键，往旧库里重跑会 UNIQUE 冲突
+                shutil.rmtree(db_path.parent, ignore_errors=True)
 
             cli_args = [
                 "--strategy", strategy,
@@ -95,9 +101,16 @@ def main(argv: list[str] | None = None) -> int:
                     return code
 
     rows = compare_arms(
-        aggregate_by_strategy(load_runs(runs_dir)), reference=args.reference
+        aggregate_by_strategy(load_runs(runs_dir, run_ids=produced)),
+        reference=args.reference,
     )
-    compare_main(["--runs-dir", str(runs_dir), "--reference", args.reference])
+    compare_main(
+        [
+            "--runs-dir", str(runs_dir),
+            "--reference", args.reference,
+            "--run-ids", *produced,
+        ]
+    )
 
     if args.summary and rows:
         target = Path(args.summary)

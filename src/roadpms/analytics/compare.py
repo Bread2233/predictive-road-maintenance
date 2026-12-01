@@ -96,14 +96,23 @@ def load_run(db_path: str | Path) -> dict[str, Any] | None:
     }
 
 
-def load_runs(runs_dir: str | Path) -> list[dict[str, Any]]:
+def load_runs(
+    runs_dir: str | Path, run_ids: Sequence[str] | None = None
+) -> list[dict[str, Any]]:
+    """读目录下的 run.db；``run_ids`` 给出时只取这些 run。
+
+    跑批必须过滤：同一个 outputs/runs 里还躺着别的实验（p2_*、单臂冒烟），
+    不过滤会把它们当成同一策略的另一个 seed 平均进去，对比表直接失真。
+    """
     base = Path(runs_dir)
     if not base.exists():
         return []
+    wanted = set(run_ids) if run_ids is not None else None
     rows = [
         row
         for db_path in sorted(base.glob("*/run.db"))
-        if (row := load_run(db_path)) is not None
+        if (wanted is None or db_path.parent.name in wanted)
+        and (row := load_run(db_path)) is not None
     ]
     return rows
 

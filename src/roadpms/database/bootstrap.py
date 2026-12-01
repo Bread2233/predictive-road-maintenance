@@ -107,12 +107,20 @@ def sumocfg_path(config: Config) -> Path:
     return resolve_path(config.require("output.network_dir")) / "scenario.sumocfg"
 
 
-def run_notes(config: Config, *, passages: int, failures: int) -> Mapping[str, Any]:
+def run_notes(
+    config: Config,
+    *,
+    passages: int,
+    failures: int,
+    stats: Mapping[str, Any] | None = None,
+) -> Mapping[str, Any]:
     """写进 ``sim_run.notes`` 的一页摘要（JSON 可序列化）。"""
-    return {
+    notes: dict[str, Any] = {
         "passages": passages,
         "failures": failures,
         "strategy": str(config.get("policy.name", "")),
         "trigger": str(config.get("policy.trigger", "")),
         "selection": str(config.get("policy.selection", "")),
     }
+    notes.update(dict(stats or {}))
+    return notes

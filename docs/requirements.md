@@ -33,9 +33,9 @@
 |---|---|---|---|
 | 1 | Durability Schema | `database/sql/001_init.sql`：`edge_health` + `passage_event` | 表、约束、索引齐备；健康度只能经触发器变化 |
 | 2 | Cumulative Damage | `002_triggers.sql#trg_passage_damage` + `simulation/damage.py` | 卡车过边后 `edge_health.health` 严格下降；伤亡量随载重超线性增长 |
-| 3 | Failure Simulation | `simulation/actuator.py` + `003` 阈值入 `sim_param` | health=0 → 限速 10 km/h；继续恶化 → 封至仅剩 1 条车道；有替代路径可绕行 |
+| 3 | Failure Simulation | `simulation/actuator.py` + `003` 阈值入 `sim_param` | health=0 → 限速 10 km/h + 封 2 车道（保留 1 条）；该动作**四臂全部执行**（ADR-0013） |
 | 4 | Predictive Querying | `database/sql/forecast.sql` + `v_top5_at_risk` | 单条 SQL 返回 Top-5 与 `steps_to_failure`；命中率可量化（见 ADR-0003） |
-| 5 | Maintenance Planning | `database/sql/scheduler.sql` + `maintenance/scheduler.py` | 预算内按收益/成本派工；高流量段优先，可逐条解释 |
+| 5 | Maintenance Planning | `database/sql/scheduler.sql` + `maintenance/scheduler.py` | 预算/产能内按「健康缺口 × 流量」派工；高流量段优先，可逐条解释（ADR-0014） |
 | 6 | 规模 | `config/scenario.yaml` + `scenario/*` | 主环线 50.00 km、20 个桥/隧、10,000 次过边、43,200 s |
 | 7 | 指标 | `analytics/kpi.py` + `v_network_uptime` | 网络可用率 %、健康方差时间序列（定义见 ADR-0001） |
 | 8 | 分析 | `analytics/lcca.py` + `analytics/compare.py` | 零养护 / 反应式 / 均匀 / 优先级预防 四臂的 $/(km·年)、可用率、失效次数对比（ADR-0006、0008） |

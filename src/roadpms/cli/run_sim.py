@@ -1,8 +1,9 @@
-"""roadpms-sim —— 跑一次仿真（P0：可 --dry-run 打印按口径计划的运行）。
+"""roadpms-sim —— 跑一次仿真。
 
-四臂差异只来自 `config/strategies/*.yaml` 的两个字段（ADR-0008）：
+四臂差异只来自 `config/strategies/*.yaml` 的三个字段（ADR-0008）：
     trigger    never | on_failure | preventive
-    selection  none | lowest_health_first | benefit_cost
+    selection  none | lowest_health_first | expected_loss | benefit_cost
+    budget_multiplier
 因此 CLI 不需要为每个策略写分支。
 """
 
@@ -13,6 +14,7 @@ from pathlib import Path
 
 from roadpms.cli import load_bundle, positive_int
 from roadpms.common.paths import RUNS_DIR, new_run_id
+from roadpms.maintenance.scheduler import policy_max_orders, policy_window_budget
 from roadpms.scenario.network_builder import plan_network
 
 
@@ -45,10 +47,8 @@ def main(argv: list[str] | None = None) -> int:
 
     trigger = str(config.get("policy.trigger", "preventive"))
     selection = str(config.get("policy.selection", "benefit_cost"))
-    multiplier = config.as_float("policy.budget_multiplier") if config.get(
-        "policy.budget_multiplier") is not None else 1.0
-    window_budget = config.as_float("budget.per_window") * multiplier
-    max_orders = int(config.as_float("budget.max_orders_per_window") * (0 if multiplier == 0 else 1))
+    window_budget = policy_window_budget(config)
+    max_orders = policy_max_orders(config)
 
     run_id = args.run_id or new_run_id(args.strategy)
     db_path = Path(args.db) if args.db else RUNS_DIR / run_id / "run.db"
@@ -61,7 +61,7 @@ def main(argv: list[str] | None = None) -> int:
     print(f"  快照/预测 : 每 {snapshot_every:,} 步；Top-N 视野 "
           f"{config.as_int('scheduler.forecast_horizon_steps'):,} 步")
     print(f"  KPI       : 每 {kpi_every:,} 步")
-    if window_budget > 0:
+    if window_budget > 0 and max_orders > 0:
         print(f"  调度      : 每 {scheduler_every:,} 步，预算 {window_budget:,.0f}"
               f"（上限 {max_orders} 单/窗口）")
     else:
@@ -94,6 +94,18 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"      失效 {result.failures} 次 / 平均健康度 {result.mean_health:.1f}"
         f" / {result.wall_clock_s:.1f} s"
+    )
+    if result.orders_issued:
+        rate = result.completion_rate or 0.0
+        print(
+            f"      工单 {result.orders_issued} 单 → 完工 {result.orders_done}"
+            f"（{rate * 100:.0f}%），局方 {result.agency_cost:,.0f}"
+            f" / 用户 {result.user_cost:,.0f}"
+        )
+    else:
+        print("      工单 0 单（零养护臂）")
+    print(
+        f"      可用率 {result.uptime_pct:.2f}%（最低 {result.min_uptime_pct:.2f}%）"
     )
     print(f"      → {result.db_path}")
     return 0

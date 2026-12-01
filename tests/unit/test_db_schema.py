@@ -268,6 +268,39 @@ def test_scheduler_selects_heavy_treatment_for_failed_edge(db) -> None:
     assert by_edge["I_0"]["benefit_cost_ratio"] > 0
 
 
+def test_expected_loss_does_not_skip_failed_edge_for_a_busier_healthy_one(db) -> None:
+    """回归 A3 的"挑肥拣瘦"：收益/成本比会把 0 分的闲边排到 50 分的忙边之后。
+
+    实测（seed 42）：A3 用 benefit_cost 时给 health≈53 的边反复打补丁，同时 10 条
+    边一路烂到 0 —— 因为 rebuild 要 3.6M，比值永远输给 240k 的 patch。预算实际
+    从不绑定（每窗口 2.8M < 4M），除以成本等于优化一个松弛约束。
+    expected_loss 只看「健康缺口 × 流量」，失效边必须排在前面（ADR-0014）。
+    """
+    repo.insert_traffic_window(
+        db,
+        "R1",
+        window_start=0,
+        window_end=3600,
+        rows=[
+            {"edge_id": "I_0", "passes": 500, "truck_passes": 100, "avg_speed_ms": 24.0},
+            {"edge_id": "I_1", "passes": 300, "truck_passes": 60, "avg_speed_ms": 24.0},
+        ],
+    )
+    db.execute("UPDATE edge_health SET health = 0 WHERE edge_id = 'I_1'")   # 闲边已失效
+    db.execute("UPDATE edge_health SET health = 50 WHERE edge_id = 'I_0'")  # 忙边还健康
+    db.commit()
+
+    by_ratio = repo.scheduler_candidates(
+        db, run_id="R1", selection="benefit_cost", delay_value_per_pass=0.2
+    )
+    by_loss = repo.scheduler_candidates(
+        db, run_id="R1", selection="expected_loss", delay_value_per_pass=0.2
+    )
+
+    assert by_ratio[0]["edge_id"] == "I_0", "旧口径应复现：便宜的补丁排在失效边前面"
+    assert by_loss[0]["edge_id"] == "I_1", "新口径必须先把失效边排进来"
+
+
 def test_scheduler_patch_for_midlife_edge(db) -> None:
     _seed_traffic(db)
     db.execute("UPDATE edge_health SET health = 40 WHERE edge_id = 'I_0'")
@@ -292,20 +325,24 @@ def test_kpi_snapshot_uses_capacity_weighting(db) -> None:
     assert kpi["health_variance"] == pytest.approx(132.25)
 
 
-def test_completed_work_order_writes_cost_ledger(db) -> None:
-    cursor = db.execute(
+def test_finished_work_order_applies_gain_and_writes_cost(db) -> None:
+    """完工 = 加血（增量来自处治目录）+ 记局方成本，两者都不由 Python 传值。"""
+    db.execute("UPDATE edge_health SET health = 40 WHERE edge_id = 'I_0'")
+    db.execute(
         """
         INSERT INTO work_order
-            (run_id, created_step, edge_id, treatment, priority_score, cost, duration_s)
-        VALUES ('R1', 0, 'I_0', 'patch', 0.5, 1000.0, 900)
+            (run_id, created_step, edge_id, treatment, priority_score, cost, duration_s,
+             planned_start, started_step, status)
+        VALUES ('R1', 0, 'I_0', 'patch', 0.5, 1000.0, 900, 0, 0, 'active')
         """
     )
-    order_id = int(cursor.lastrowid)
     db.commit()
 
-    repo.complete_work_order(db, order_id, finished_step=900, health_after=45.0)
+    finished = repo.finish_due_orders(db, "R1", 900)
     db.commit()
 
+    assert [row["edge_id"] for row in finished] == ["I_0"]
+    assert finished[0]["health_after"] == pytest.approx(65.0)   # 40 + patch.health_gain
     row = db.execute(
         "SELECT cost_type, amount FROM cost_ledger WHERE edge_id = 'I_0'"
     ).fetchone()

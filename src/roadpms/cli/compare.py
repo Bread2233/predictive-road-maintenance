@@ -26,9 +26,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--markdown", default=None, help="另存 Markdown 表格")
     parser.add_argument("--csv", default=None, help="另存 CSV")
     parser.add_argument("--by-run", action="store_true", help="按单次运行列出（不聚合 seed）")
+    parser.add_argument(
+        "--run-ids", nargs="+", default=None, help="只对比这些 run（默认：目录下全部）"
+    )
     args = parser.parse_args(argv)
 
-    runs = load_runs(args.runs_dir)
+    runs = load_runs(args.runs_dir, run_ids=args.run_ids)
     if not runs:
         print("（还没有可对比的运行结果，先跑 roadpms-sim 或 experiments.run_all）")
         return 0

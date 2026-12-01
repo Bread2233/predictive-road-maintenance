@@ -118,3 +118,49 @@ TraCI 主循环跑通，数据面可对账。
 - P3 执行器（限速/封道）未接：`closed_lanes` 恒 0、uptime 恒 100%。
 - 调度派工与工单完工未接：`work_order` 仍为空。
 
+
+## 2026-11-30  P3a  [intent]
+接执行器与工单闭环：健康度 → 限速/封道（四臂都执行）、调度派工、工单三态、
+完工回写健康度、LCC 记账；跑四臂验证差异。
+
+## 2026-11-30  P3a  [result]
+闭环跑通，并在过程中推翻了自己的排序目标。
+
+改动：
+- `simulation/actuator.py`：`OperationalState` / `merge_operational` / `EdgeActuator`；
+  施工占道与健康度动作取严者；占道**从最左封**；`allow_full_closure` 开关（P3b 才开）
+- `maintenance/scheduler.py`：`policy_window_budget` / `policy_max_orders` /
+  `WindowPlan` / `decide_window`（纯函数，不碰 SUMO）
+- `maintenance/executor.py`：`tick`（开工/完工）+ `issue_orders`（下单即占预算）
+- `database/repo.py`：`scheduler_candidates` / `open_order_count` / `start_due_orders` /
+  `finish_due_orders` / `record_budget_window` / `insert_cost` / `order_stats`
+- `simulation/runner.py`：工单 tick + 执行器 sync + 窗口派工 + 用户延误成本
+- `database/sql/scheduler.sql`：新增 `selection='expected_loss'`（ADR-0014）
+- `database/sql/002_triggers.sql`：`repair` 状态不被过车覆盖；`close` 判重改为
+  "上一次 reopen 之后"（修好又坏要能再计数）
+- `config/scenario.yaml`：`departure_window_s` 36,000 → **25,200**
+  （按最坏策略留排空时间，否则 A0 的车跑不完、过边数随策略变化）
+- `config/maintenance.yaml`：`scheduler.*`、`work_zone.*`、`max_orders_per_window: 5`
+- `experiments/run_all.py`：`--force` 先删旧库；只汇总本批次的 run（原来会把
+  `p2_*`、单臂冒烟当成同策略的另一个 seed 平均进去）
+- 测试：`test_executor.py`、`test_actuator.py`、`test_db_schema.py` 的
+  `expected_loss` 回归用例
+- ADR-0013、ADR-0014；ADR-0004/0008、README 同步
+
+验证（seed 42/43/44，均值）：
+- `python -m pytest` → 116 passed
+- A0 79.50% / A1 80.73% / A2 88.59% / A3 87.65% 可用率
+- 失效 15.67 / 15.67 / 10.0 / 10.0；下发-完工 0-0 / 8-3 / 26.7-21.7 / 28.3-23.3
+- 过边 9,961–10,000（A2/A3 恰好 10,000），全部在 ±5% 容差内
+- A3−A2 逐 seed：−0.47/−1.41/−0.96 pp，−0.42/−1.56/−1.08 M，失效 0/0/0
+
+踩坑（都已修，勿回退）：
+- 封最右道 → `wrong lane` 传送 → 过边丢 4.93%
+- 产能按"每窗口下单数"算 → rebuild 4 h 同时开 12 个工作面，A1 8 单只完工 3 单
+- `health_after` 与 `health_gain` 对不上：完工时刻读当前健康度再加增量才对
+- `benefit_cost` 排序在预算不绑定时会"挑肥拣瘦"（详见 ADR-0014 与回归测试）
+
+遗留：
+- P3b：动态绕行（`findRoute`/rerouting）后打开 `allow_full_closure`
+- 单窗口预算从不绑定（2.8 M < 4 M），P7 前要与产能同缩放（R-5）
+- 12 h 窗口内 LCC 绝对值不可比，需 P7 年化（ADR-0006）

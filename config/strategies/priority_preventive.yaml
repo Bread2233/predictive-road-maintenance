@@ -2,7 +2,9 @@
 strategy: priority_preventive
 description: "Benefit/cost ranked, budget constrained, forecast-driven. 由 scheduler.sql 排序。"
 trigger: preventive
-selection: benefit_cost
+# expected_loss = 健康缺口 × 流量（ADR-0014）。
+# 不用 benefit_cost：预算不绑定，除以成本会把工单推向便宜的小修、回避 rebuild。
+selection: expected_loss
 budget_multiplier: 1.0
 preventive: true
 use_forecast: true             # 预测 Top-N 风险边优先进入候选集
