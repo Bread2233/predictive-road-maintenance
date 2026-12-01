@@ -164,3 +164,26 @@ TraCI 主循环跑通，数据面可对账。
 - P3b：动态绕行（`findRoute`/rerouting）后打开 `allow_full_closure`
 - 单窗口预算从不绑定（2.8 M < 4 M），P7 前要与产能同缩放（R-5）
 - 12 h 窗口内 LCC 绝对值不可比，需 P7 年化（ADR-0006）
+## 2026-12-02  session 06  P3b 动态绕行（评估后否决）
+
+[intent] 接 SUMO rerouting，让"忙边失效"的代价体现为用户延误；然后打开 allow_full_closure。
+
+[result]
+做了实验，结论是**不启用**，并把理由写成 ADR-0015。
+
+改动：
+- `config/scenario.yaml`：新增 `routing.*`（默认 `enabled: false`），注释写明实测数字
+- `scenario/sumocfg.py`：`render_sumocfg(rerouting=...)` 支持 `<routing>` 块（opt-in）
+- `tests/unit/test_sumocfg.py`：默认无 routing 块 / 显式请求时有 / 场景文件默认关闭
+- `docs/adr/0015-rerouting-scale.md`：实验数据、自反馈诊断、全封的行程时间算术
+- 同步 `.agent/OPEN.md`（O-4/O-6/O-10、R-7）、`docs/methodology.md`
+
+验证：
+- 重路由 + 无降速（关执行器）：10,000 过边、0 传送、单边 220–445 → 重路由本身无害
+- 重路由 + 真实 do_nothing：6,452 过边（−35.5%）、失效 15 → 1、122 辆车只走 2 段就切辅路
+- 恢复静态路由后 do_nothing：9,988 过边、失效 15、可用率 80.11%（与 P3a 基线一致）
+- `python -m pytest`：119 passed
+
+遗留：
+- O-10：真实路径选择需要辅路容量/排队 + 路径选择模型 + "计划/实际过边"两栏口径，三件一起做
+- R-7：用户延误被高估，报告里不能单靠用户成本论证"不修更贵"

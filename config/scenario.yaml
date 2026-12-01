@@ -57,6 +57,15 @@ demand:
   departure_window_s: [0, 25200]
   fleet_mix_ref: "damage_model.yaml#fleet"
 
+routing:
+  # SUMO 动态重路由。默认关闭，原因见 docs/adr/0015-rerouting-scale.md：
+  # 按实时行程时间重路由 + 无容量约束的辅路 = "越烂越不扣血"的自反馈
+  # （实测过边 6,452/10,000，do_nothing 失效从 15 掉到 1）。
+  # 只做对照实验时打开；打开后 _assert_scale 会炸，属预期。
+  enabled: false
+  period_s: 60
+  probability: 1.0
+
 output:
   network_dir: data/network
   demand_dir: data/demand
