@@ -282,3 +282,40 @@ TraCI 主循环跑通，数据面可对账。
 - 图的种类只有三种；若 P7b 要画预算梯度曲线族，需评估折线叠加或引 matplotlib
 - `_forecast_rows` 让报告慢约 8 s；批量出报告时要加缓存
 - SVG 中文字体走浏览器默认，缺字体时退化为方框（数字与布局不受影响）
+
+## 2026-12-02  session 10  P7b 资源梯度（预算 × 产能同缩放）
+
+[intent] 回答 R-5：结论对资源规模是否稳健、"优先级"的价值是否随资源变化。
+
+[result]
+30 次运行（3 臂 × 3 seed × ×0.5/×1/×2 + A0 参考线 3 次）跑完，出表出图。
+
+改动：
+- `maintenance/scheduler.py#scaled_limits()`：预算与产能同乘，产能下限 1 支；
+  `config/maintenance.yaml#budget.resource_scale` 默认 1.0
+- `cli/run_sim.py#--resource-scale`：先按基线读一次算绝对预算/队伍数，再覆盖
+- `database/bootstrap.py`：`budget_max_orders` / `resource_scale` 镜像进 `sim_param`
+- `experiments/resource_gradient.py`（新）：`plan_runs` / `aggregate_gradient`（按
+  (strategy, scale) 分桶）/ `to_markdown` / `render_html`；梯度默认写 `outputs/gradient/`
+- `analytics/compare.py`：`load_run` 带出 `resource_scale`；`load_runs` 自动发现时
+  跳过 `resource_scale != 1`（否则 3 个 scale 被当成 3 个 seed 平均）
+- `simulation/manifest.py`（新）+ `cli/manifest.py`（新）：每次运行写 `manifest.json`
+  （config_hash / git commit / SUMO 版本 / 资源 / 结果 / 期末负债），历史运行可补写
+- `tests/unit/test_resource_gradient.py`（11 例）、`tests/unit/test_manifest.py`（4 例）
+- ADR-0019；同步 README、architecture、SUBMISSION_CHECKLIST、DECISIONS D-019
+
+验证：
+- `python -m pytest`：155 passed（+15）
+- ×1 复现主实验：`reactive_s42_x1` 与 `outputs/runs/reactive_s42` 逐项相同
+  （可用率 81.48%、失效 15、局方 10.8 M、负债 43.2 M）
+- A1 的 $/(km·年) 在 ×0.5/×1/×2 三档完全一致（90,526）：多给资源只把重建钱
+  从"负债"搬进"台账"，零和
+- A2：68,247 → 62,659 → 43,702；A3：76,015 → 64,874 → 41,487（×0.5 → ×2）
+- A3 vs A2：×0.5 +11.4%（0 胜 3 负）、×1 +3.5%（1 胜 2 负）、×2 −5.1%（1 胜 1 平 1 负）
+- ×0.5 的反应式完工 0 单（2 M 付不起 3.6 M 重建），与 A0 逐项相同——阶跃不是渐变
+- `outputs/gradient_summary.md` / `outputs/gradient.html` 已生成
+
+遗留：
+- 资源系数只乘预算与队伍数，工期/动员/单价不变（ADR-0019 局限）
+- ×2 的 A3 优势是 seed 44 一例驱动，要当结论用需补到 ≥10 seed（R-9）
+- 纯预算梯度（累计预算、跨窗口结转）没做，预算仍不绑定

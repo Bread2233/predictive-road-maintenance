@@ -94,6 +94,24 @@ def policy_max_orders(config: Config) -> int:
     return max(0, config.as_int("budget.max_orders_per_window"))
 
 
+def scaled_limits(config: Config, scale: float) -> tuple[float, int]:
+    """把预算与产能**同乘**一个系数（P7b 资源梯度，R-5）。
+
+    为什么必须同缩放：单扫预算时曲线是平的——每窗口 4 M，实测最高只花 2.8 M，
+    真正绑定的是施工队数（`max_orders_per_window`）。只把预算翻倍，什么都不会变；
+    只把施工队翻倍，预算又会变成新的绑定。所以梯度扫的是"资源规模"，
+    预算与产能按同一系数走，结论才能读成"资源多一倍会怎样"。
+
+    产能下限保留 1 支：`scale < 1` 时不能把队伍数算成 0，否则该臂退化成
+    `do_nothing`，梯度表里会出现两条完全相同的线（看起来像 bug）。
+    """
+    if scale <= 0:
+        raise ValueError(f"资源缩放系数必须为正：{scale!r}")
+    budget = config.as_float("budget.per_window") * float(scale)
+    orders = max(1, round(config.as_int("budget.max_orders_per_window") * float(scale)))
+    return budget, orders
+
+
 @dataclass(frozen=True, slots=True)
 class WindowPlan:
     """一个调度窗口的决策结果（可打印、可断言，不直接写库）。"""

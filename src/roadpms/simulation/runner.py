@@ -30,6 +30,7 @@ from pathlib import Path
 
 from roadpms.common.config import Config
 from roadpms.common.paths import ensure_sumo_tools_on_path, sumo_binary
+from roadpms.simulation.manifest import build_manifest, write_manifest
 from roadpms.common.types import HealthStatus, Passage
 from roadpms.database import repo
 from roadpms.database.bootstrap import bootstrap_run, run_notes, sumocfg_path
@@ -217,6 +218,7 @@ class SimulationRunner:
                         passages=result.passages,
                         failures=result.failures,
                         stats={
+                            "steps": result.steps,
                             "orders_issued": result.orders_issued,
                             "orders_done": result.orders_done,
                             "completion_rate": result.completion_rate,
@@ -225,6 +227,12 @@ class SimulationRunner:
                     ),
                     ensure_ascii=False,
                 ),
+            )
+            # manifest 放在 finish_run 之后：finished_at / notes / 成本台账都已落库，
+            # 它是"这一跑到底做了什么"的自证文件（提交物要能脱离 sqlite 自查）。
+            write_manifest(
+                self.db_path.parent / "manifest.json",
+                build_manifest(con, self.run_id),
             )
         finally:
             con.close()

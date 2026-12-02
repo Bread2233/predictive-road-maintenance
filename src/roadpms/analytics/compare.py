@@ -67,6 +67,9 @@ def load_run(db_path: str | Path) -> dict[str, Any] | None:
         backlog = repo.renewal_backlog(con)
         rate = float(repo.get_param(con, "discount_rate", 0.05))
         years = float(repo.get_param(con, "analysis_years", 20.0))
+        # P7b 资源梯度：同一个策略会在不同资源规模下各跑一遍，
+        # 聚合时必须带上这个维度，否则 3 个 scale 会被当成 3 个 seed 平均掉。
+        resource_scale = float(repo.get_param(con, "resource_scale", 1.0))
     except sqlite3.OperationalError:
         return None
     finally:
@@ -125,6 +128,7 @@ def load_run(db_path: str | Path) -> dict[str, Any] | None:
         "network_km": network_km,
         "discount_rate": rate,
         "analysis_years": years,
+        "resource_scale": resource_scale,
         "asset_value": float(backlog.get("asset_value") or 0.0),
         "remaining_asset_value": float(backlog.get("remaining_asset_value") or 0.0),
         "mean_health": float(summary.get("mean_health") or 0.0),
@@ -147,12 +151,19 @@ def load_runs(
     if not base.exists():
         return []
     wanted = set(run_ids) if run_ids is not None else None
-    rows = [
-        row
-        for db_path in sorted(base.glob("*/run.db"))
-        if (wanted is None or db_path.parent.name in wanted)
-        and (row := load_run(db_path)) is not None
-    ]
+    rows = []
+    for db_path in sorted(base.glob("*/run.db")):
+        if wanted is not None and db_path.parent.name not in wanted:
+            continue
+        row = load_run(db_path)
+        if row is None:
+            continue
+        # 自动发现时跳过资源梯度运行（P7b）：同一策略在 ×0.5/×1/×2 下各有一条，
+        # 混进来会被当成 3 个 seed 平均，表还是那张表但数字没有意义。
+        # 显式给了 run_ids 就照办——调用方知道自己在挑什么。
+        if wanted is None and float(row.get("resource_scale", 1.0)) != 1.0:
+            continue
+        rows.append(row)
     return rows
 
 

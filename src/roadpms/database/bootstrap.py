@@ -86,6 +86,10 @@ def bootstrap_run(
     params = plan_params(config)
     params["budget_per_window"] = config.as_float("budget.per_window")
     params["budget_multiplier"] = float(config.get("policy.budget_multiplier", 1.0))
+    # 资源梯度（P7b）：把实际产能与缩放系数也镜像进 DB，
+    # 否则 report/compare 只能靠 run_id 猜这一跑用的是几支施工队。
+    params["budget_max_orders"] = float(config.as_int("budget.max_orders_per_window"))
+    params["resource_scale"] = float(config.get("budget.resource_scale", 1.0))
 
     repo.start_run(
         con,
@@ -122,7 +126,9 @@ def run_notes(
     notes: dict[str, Any] = {
         "passages": passages,
         "failures": failures,
-        "strategy": str(config.get("policy.name", "")),
+        "strategy": str(
+            config.get("policy.name") or config.get("policy.strategy") or ""
+        ),
         "trigger": str(config.get("policy.trigger", "")),
         "selection": str(config.get("policy.selection", "")),
     }

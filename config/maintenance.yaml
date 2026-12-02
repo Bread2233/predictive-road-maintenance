@@ -34,6 +34,10 @@ budget:
   #     每小时派一次 → 每支队伍每小时 1 单 → 3 队 = 36 次 = 39%（无解）；
   #     5 队 = 60 次 = 65%（稀缺，选谁修才有意义）。
   max_orders_per_window: 5
+  # 资源梯度系数（P7b）：>1 = 更多预算 + 更多施工队，<1 = 更少。
+  # 由 `roadpms-sim --resource-scale` 覆盖，平时保持 1.0（= 上面的基线值）。
+  # 单扫预算没有意义（R-5：预算从不绑定），所以预算与产能同乘这个系数。
+  resource_scale: 1.0
 
 treatments:
   # health_gain 为修复后健康度增量（上限 100）；max_health_before 为适用上限

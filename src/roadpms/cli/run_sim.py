@@ -14,7 +14,11 @@ from pathlib import Path
 
 from roadpms.cli import load_bundle, positive_int
 from roadpms.common.paths import RUNS_DIR, new_run_id
-from roadpms.maintenance.scheduler import policy_max_orders, policy_window_budget
+from roadpms.maintenance.scheduler import (
+    policy_max_orders,
+    policy_window_budget,
+    scaled_limits,
+)
 from roadpms.scenario.network_builder import plan_network
 
 
@@ -31,10 +35,31 @@ def main(argv: list[str] | None = None) -> int:
                         help="覆盖 simulation.seed（配对实验用：各臂同 seed）")
     parser.add_argument("--steps", type=positive_int, default=None, help="覆盖总步数（冒烟用）")
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--resource-scale",
+        type=float,
+        default=None,
+        help="预算与产能同乘的系数（P7b 资源梯度；1.0 = 基线，见 R-5）",
+    )
     args = parser.parse_args(argv)
 
-    overrides = {"simulation": {"seed": args.seed}} if args.seed is not None else None
-    config = load_bundle(scenario=args.scenario, strategy=args.strategy, overrides=overrides)
+    overrides: dict[str, dict[str, float]] = {}
+    if args.seed is not None:
+        overrides["simulation"] = {"seed": args.seed}
+    if args.resource_scale is not None:
+        # 先按基线读一次，才能算出"乘以系数后"的绝对预算与队伍数
+        baseline = load_bundle(scenario=args.scenario, strategy=args.strategy)
+        budget, orders = scaled_limits(baseline, args.resource_scale)
+        overrides["budget"] = {
+            "per_window": budget,
+            "max_orders_per_window": orders,
+            "resource_scale": float(args.resource_scale),
+        }
+    config = load_bundle(
+        scenario=args.scenario,
+        strategy=args.strategy,
+        overrides=overrides or None,
+    )
     plan = plan_network(config)
 
     step_length = config.as_float("simulation.step_length_s")
@@ -55,6 +80,9 @@ def main(argv: list[str] | None = None) -> int:
 
     print(f"运行规划 : {run_id}")
     print(f"  策略      : {args.strategy} (trigger={trigger}, selection={selection})")
+    scale = config.as_float("budget.resource_scale")
+    if scale != 1.0:
+        print(f"  资源缩放  : ×{scale:g}（预算与施工队同乘，P7b）")
     print(f"  seed      : {config.as_int('simulation.seed')}")
     print(f"  总步数    : {total_steps:,}（{total_steps * step_length:,.0f} s）")
     print(f"  目标过边  : {target_passes:,} → 每边 ≈ {target_passes // plan.segments} 次")

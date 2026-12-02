@@ -106,6 +106,10 @@ roadpms-compare --runs-dir outputs/runs --reference do_nothing
 # 6) 一页报告：单次运行明细 / 四臂对比页（含内联 SVG 图，零依赖）
 roadpms-report outputs/runs/uniform_s42/run.db
 roadpms-report --compare --runs-dir outputs/runs --out outputs/comparison.html
+
+# 7) 资源梯度：预算与施工队同乘 ×0.5/×1/×2（单扫预算曲线是平的，见 R-5）
+roadpms-gradient --seeds 42 43 44 --scales 0.5 1 2 `
+  --summary outputs/gradient_summary.md --html outputs/gradient.html
 ```
 
 `roadpms-report --compare` 生成的是一页 HTML：策略汇总表 + 逐 seed 明细 +
@@ -150,7 +154,7 @@ docs/adr/                     正式架构决策记录（交付物）
 - [x] **P7a** LCC 年化（周期 LCC + 期末续建负债，ADR-0017）
 - [x] **P5** 图表 + HTML 报告（零依赖内联 SVG + 数据驱动结论，ADR-0018）
 - [ ] **P6** Streamlit 看板（可选）
-- [ ] **P7b** 预算梯度（先把预算与产能同缩放，见 R-5）
+- [x] **P7b** 资源梯度（预算与产能同缩放，ADR-0019）
 
 逐阶段进度见 `.agent/STATE.md`。
 

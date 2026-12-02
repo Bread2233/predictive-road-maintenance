@@ -45,6 +45,8 @@ roadpms-forecast = "roadpms.cli.forecast:main"
 roadpms-report = "roadpms.cli.report:main"
 roadpms-compare = "roadpms.cli.compare:main"
 roadpms-calibrate = "roadpms.cli.calibrate:main"
+roadpms-gradient = "roadpms.experiments.resource_gradient:main"
+roadpms-manifest = "roadpms.cli.manifest:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

@@ -139,3 +139,15 @@
 - 代价：`_nice_max` / `_text_width` 这类坐标算术要自己维护；图种类超过 5 种时
   应重新评估是否引 matplotlib
 - 详见 `docs/adr/0018-report-layer.md`
+## D-019 资源梯度：预算与产能同乘，单独目录聚合
+- 阶段：P7b（回答 R-5）
+- 选择：梯度扫"资源规模"= 预算 × m 且 施工队 × m（`budget.resource_scale`）；
+  运行写到 `outputs/gradient/`，按 (strategy, scale) 聚合
+- 放弃：只扫预算。R-5 已实测预算从不绑定（4 M 预算最高花 2.8 M），曲线会是平的，
+  测的是一个没被用到的约束
+- 放弃：把梯度运行放进 `outputs/runs`。`compare.py` 按 strategy 聚合，
+  3 个 scale 会被当成 3 个 seed 平均，表还是那张表、数字全错
+- 附带：产能下限 1 支（否则该臂退化成 do_nothing，出现两条重合的线）；
+  ×1 档必须逐项复现主实验（已核对 reactive_s42 一致）
+- 代价：×0.5 时反应式付不起 rebuild（2 M < 3.6 M），那一档读作"资源不足的下界"
+- 详见 `docs/adr/0019-resource-gradient.md`

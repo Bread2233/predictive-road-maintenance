@@ -32,6 +32,7 @@ config/*.yaml  ──▶  common (配置/路径/日志/枚举)
 | 6 | 快照 | `edge_health_history` | 每 `snapshot_interval_s` |
 | 7 | KPI | `kpi_timeseries` | 每 `kpi_interval_s` |
 | 8 | 调度 | `work_order`, `maintenance_budget` | 每 `scheduler.interval_steps` |
+| 9 | 收尾 | `sim_run.finished_at/notes` + `manifest.json` | 运行目录自证：config_hash / seed / 资源 / 结果 |
 
 顺序即语义：**先扣血、再执行、后快照**。若颠倒，快照会记录尚未生效的失效状态，
 预测的"剩余步数"会系统性偏乐观。
@@ -69,3 +70,9 @@ config/*.yaml  ──▶  common (配置/路径/日志/枚举)
 | [0010](adr/0010-demand-design.md) | 需求设计（短环制造流量热点） |
 | [0011](adr/0011-calibration.md) | 损伤系数校准口径（加速时间尺度） |
 | [0012](adr/0012-simulation-loop.md) | 仿真主循环（订阅差分 / 事务边界） |
+| [0013](adr/0013-maintenance-execution.md) | 养护执行语义（三态工单 / 动员 / 产能） |
+| [0014](adr/0014-priority-objective.md) | 排序目标（`expected_loss`）与流量排序的局限 |
+| [0015](adr/0015-rerouting-scale.md) | 动态重路由否决（正反馈与过边口径） |
+| [0016](adr/0016-forecast-revisited.md) | 预测的负结果（1,000 步视野不如看健康度） |
+| [0017](adr/0017-lcc-annualization.md) | LCC 年化（周期 LCC = 台账 + 期末续建负债） |
+| [0018](adr/0018-report-layer.md) | 报告层（零依赖内联 SVG + 数据驱动结论） |

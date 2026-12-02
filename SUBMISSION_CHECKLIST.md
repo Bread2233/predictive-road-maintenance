@@ -25,11 +25,14 @@
 
 ## C. 两种提交都要检查
 
-- [ ] `python -m pytest -q` 全绿（当前 50 passed, 1 skipped）
+- [ ] `python -m pytest` 全绿（当前 155 passed；注意 `-q` 会被 `addopts` 叠成 `-q -q`，
+      汇总行不打印）
 - [ ] `roadpms-build --dry-run` 输出 50.00 km / 20 资产 / 10,000 过边
 - [ ] 四条策略的 `roadpms-sim --dry-run` 都能跑（`do_nothing` 预算为 0）
 - [ ] 没有本机绝对路径：`grep -r "E:\\SUMO" src/ config/ docs/` 应为空
 - [ ] `outputs/` 内没有超过 50 MB 的中间文件
-- [ ] 随机种子、SUMO 版本、config_hash 写入每次运行的 `manifest.json`
+- [x] 随机种子、SUMO 版本、config_hash 写入每次运行的 `manifest.json`
+      （`simulation/manifest.py`；`finish_run` 之后写，内容全部从 DB 读）
+- [ ] `roadpms-report --compare` 能生成 `outputs/comparison.html`（6 张内联 SVG，零依赖）
 - [ ] `项目描述.txt` 内容已并入 `docs/requirements.md`（原文件可删可留，
       GitHub 上文件名与内容都是正常 UTF-8）
