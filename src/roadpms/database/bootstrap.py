@@ -47,6 +47,10 @@ def plan_params(config: Config) -> dict[str, float]:
         "weight_detour": float(weights["detour"]),
         "detour_norm_km": config.as_float("scheduler.detour_norm_km"),
         "forecast_horizon_steps": config.as_int("scheduler.forecast_horizon_steps"),
+        # LCCA 参数也镜像进 DB：报告与对比只读 DB 就能复算 $/(km·年)，
+        # 不必再把 config 传进 analytics（ADR-0017）。
+        "discount_rate": config.as_float("cost_model.discount_rate"),
+        "analysis_years": config.as_float("cost_model.analysis_years"),
     }
 
 

@@ -9,6 +9,7 @@ import html
 import sqlite3
 from pathlib import Path
 
+from roadpms.analytics.lcca import cycle_lcc, straight_line_cost_per_km_year
 from roadpms.database import repo
 
 _CSS = """
@@ -37,11 +38,77 @@ def _table(rows: list[dict], columns: list[tuple[str, str]]) -> str:
     return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
 
 
+def _money(value: float | None) -> str:
+    if value is None:
+        return "-"
+    return f"{value:,.0f}"
+
+
+def _lcc_rows(con: sqlite3.Connection, summary: dict) -> list[dict[str, str]]:
+    """把 LCC 拆成可审计的几行；缺里程时只报台账，不编造年化值。"""
+    backlog = repo.renewal_backlog(con)
+    agency = float(summary.get("agency_cost") or 0.0)
+    user = float(summary.get("user_cost") or 0.0)
+    liability = float(backlog.get("rebuild_liability") or 0.0)
+    network_km = float(backlog.get("network_km") or 0.0)
+    rate = float(repo.get_param(con, "discount_rate", 0.05))
+    years = float(repo.get_param(con, "analysis_years", 20.0))
+
+    rows = [
+        {"item": "局方成本（台账）", "amount": _money(agency), "note": "日常 + 修复 + 重建，已完工"},
+        {"item": "用户成本（台账）", "amount": _money(user), "note": "延误 + 绕行 + 运营"},
+        {
+            "item": "期末续建负债",
+            "amount": _money(liability),
+            "note": f"{int(backlog.get('failed_edges') or 0)} 条边仍 health = 0，必须重建",
+        },
+    ]
+    if network_km <= 0:
+        rows.append({"item": "周期 LCC", "amount": _money(agency + user + liability), "note": "无里程，未年化"})
+        return rows
+
+    costs = cycle_lcc(
+        agency_cost=agency,
+        user_cost=user,
+        rebuild_liability=liability,
+        rate=rate,
+        years=years,
+        network_km=network_km,
+    )
+    rows.extend(
+        [
+            {"item": "周期 LCC", "amount": _money(costs["cycle_lcc"]), "note": "三项之和"},
+            {
+                "item": "年化成本",
+                "amount": _money(costs["annual_cost"]),
+                "note": f"CRF({rate:.0%}, {years:.0f} 年) = "
+                f"{costs['annual_cost'] / costs['cycle_lcc']:.5f}"
+                if costs["cycle_lcc"]
+                else f"CRF({rate:.0%}, {years:.0f} 年)",
+            },
+            {
+                "item": "$/(km·年)",
+                "amount": _money(costs["cost_per_km_year"]),
+                "note": f"路网 {network_km:.1f} km；直线摊销 "
+                f"{_money(straight_line_cost_per_km_year(costs['cycle_lcc'], years=years, network_km=network_km))}"
+                " 作为交叉校验",
+            },
+            {
+                "item": "剩余资产价值",
+                "amount": _money(float(backlog.get("remaining_asset_value") or 0.0)),
+                "note": "按 health 折算的存量指标，不计入 LCC",
+            },
+        ]
+    )
+    return rows
+
+
 def render_run_report(con: sqlite3.Connection, out_path: str | Path) -> Path:
     summary_rows = repo.run_summary(con)
     summary = summary_rows[0] if summary_rows else {}
     risk_rows = repo.forecast(con, limit=5)
     kpi = repo.kpi_snapshot(con)
+    cost_rows = _lcc_rows(con, summary)
 
     uptime = kpi.get("network_uptime")
     uptime_cls = "good" if isinstance(uptime, (int, float)) and uptime >= 0.95 else "bad"
@@ -66,6 +133,19 @@ def render_run_report(con: sqlite3.Connection, out_path: str | Path) -> Path:
                 ("mean_health", "平均健康度"),
             ],
         ),
+        "<h2>全寿命周期成本（LCCA，ADR-0006 / ADR-0017）</h2>",
+        _table(
+            cost_rows,
+            [
+                ("item", "科目"),
+                ("amount", "金额"),
+                ("note", "说明"),
+            ],
+        ),
+        "<p class='muted'>周期 LCC = 局方成本 + 用户成本 + 期末续建负债（窗口结束时仍 "
+        "health = 0 的边必须重建，但这笔钱没进 cost_ledger）。"
+        "年化用 CRF，除以路网里程得到 $/(km·年)。"
+        "只比窗口台账会让\"不修\"看起来最省——它只是把账单推到了窗口之外。</p>",
         "<h2>网络可用率</h2>",
         f"<p>瞬时容量可用率：<span class='{uptime_cls}'>"
         f"{'-' if uptime is None else f'{float(uptime) * 100:.2f}%'}</span>"

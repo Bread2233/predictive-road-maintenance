@@ -38,7 +38,7 @@
 | 5 | Maintenance Planning | `database/sql/scheduler.sql` + `maintenance/scheduler.py` | 预算/产能内按「健康缺口 × 流量」派工；高流量段优先，可逐条解释（ADR-0014） |
 | 6 | 规模 | `config/scenario.yaml` + `scenario/*` | 主环线 50.00 km、20 个桥/隧、10,000 次过边、43,200 s |
 | 7 | 指标 | `analytics/kpi.py` + `v_network_uptime` | 网络可用率 %、健康方差时间序列（定义见 ADR-0001） |
-| 8 | 分析 | `analytics/lcca.py` + `analytics/compare.py` | 零养护 / 反应式 / 均匀 / 优先级预防 四臂的 $/(km·年)、可用率、失效次数对比（ADR-0006、0008） |
+| 8 | 分析 | `analytics/lcca.py` + `analytics/compare.py` + `sql/backlog.sql` | 零养护 / 反应式 / 均匀 / 优先级预防 四臂的 $/(km·年)（周期 LCC = 台账 + 期末续建负债，CRF 年化）、可用率、失效次数对比（ADR-0006、0008、0017） |
 
 ## 三个必须在实现前钉死的口径
 

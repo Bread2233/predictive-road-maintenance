@@ -415,6 +415,17 @@ def run_summary(con: sqlite3.Connection) -> list[dict[str, Any]]:
     return _rows(con.execute(load_sql("run_summary.sql")))
 
 
+def renewal_backlog(con: sqlite3.Connection) -> dict[str, Any]:
+    """期末续建负债与资产存量指标（ADR-0017）。
+
+    ``rebuild_liability`` 是窗口结束时仍 health = 0 的边的重建成本——它在
+    ``cost_ledger`` 里没有记录（工单未完工），必须单独加进 LCC，否则
+    "不修"会因为局方成本为 0 而显得最省。
+    """
+    rows = _rows(con.execute(load_sql("backlog.sql")))
+    return rows[0] if rows else {}
+
+
 # ---------------------------------------------------------------------------
 # 工单：下发 → 开工 → 完工（executor 的 DB 侧原语）
 # ---------------------------------------------------------------------------

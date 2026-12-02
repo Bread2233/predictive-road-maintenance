@@ -47,7 +47,12 @@ def _cell(value: Any) -> str:
     if isinstance(value, float):
         if value == 0:
             return "0"
-        if abs(value) >= 1000 or abs(value) < 0.001:
+        # 成本量级（1e6 以上）用千分位，避免 5.401e+07 这种不可读的科学计数法。
+        if abs(value) >= 1e6:
+            return f"{value:,.0f}"
+        if abs(value) >= 1000:
+            return f"{value:,.1f}"
+        if abs(value) < 0.001:
             return f"{value:.4g}"
         return f"{value:.4f}".rstrip("0").rstrip(".")
     return str(value)

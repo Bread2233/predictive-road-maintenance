@@ -19,6 +19,14 @@ from roadpms.cli import print_table
 from roadpms.common.paths import RUNS_DIR
 
 
+def _crf(rate: float, years: float) -> float:
+    if years <= 0:
+        return 0.0
+    if rate == 0:
+        return 1.0 / years
+    return rate * (1.0 + rate) ** years / ((1.0 + rate) ** years - 1.0)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="roadpms-compare", description="四臂对比（相对 do_nothing）")
     parser.add_argument("--runs-dir", default=str(RUNS_DIR))
@@ -51,12 +59,26 @@ def main(argv: list[str] | None = None) -> int:
             ("repairs_done", "工单"),
             ("agency_cost", "局方成本"),
             ("user_cost", "用户成本"),
-            ("lcc", "LCC"),
+            ("rebuild_liability", "期末负债"),
+            ("lcc", "周期LCC"),
+            ("lcc_per_km_year", "$/(km·年)"),
             ("d_uptime_pp", "Δ可用率pp"),
-            ("d_lcc", "ΔLCC"),
+            ("d_lcc", "Δ周期LCC"),
             ("benefit_per_extra_agency_dollar", "每多花1元省"),
         ],
     )
+
+    if args.by_run:
+        for row in rows:
+            rate = row.get("discount_rate")
+            years = row.get("analysis_years")
+            if rate is not None and years is not None:
+                print(
+                    f"\n[r{float(rate):.1%} × {float(years):.0f} 年 · "
+                    f"折现系数 CRF={_crf(float(rate), float(years)):.5f}] "
+                    f"周期 LCC = 局方 + 用户 + 期末续建负债"
+                )
+                break
 
     if args.reference not in {row["strategy"] for row in rows}:
         print(f"\n[warn] 参考臂 {args.reference!r} 不在结果里，差值列留空。")

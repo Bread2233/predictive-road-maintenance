@@ -52,6 +52,13 @@
 3. 触发器里不要依赖 `OLD.field` 判断"刚越过 0"，因为同一语句的 UPDATE 已经改了值；
    用 `failure_event` 的 `NOT EXISTS` 做幂等。
 
+## 期末续建负债（LCC 的期末项）
+
+`sql/backlog.sql` 返回 `failed_edges` / `rebuild_liability` / `asset_value` /
+`remaining_asset_value` / `network_km`。`rebuild_liability` 是窗口结束时仍
+`health = 0` 的边的重建成本，计入周期 LCC（ADR-0017）。**它不在 `cost_ledger` 里**，
+因为那些工单还没完工；只看台账会让"不修"显得最省。
+
 ## 常用查询
 
 ```sql

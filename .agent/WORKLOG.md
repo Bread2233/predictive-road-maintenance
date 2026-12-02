@@ -216,3 +216,40 @@ TraCI 主循环跑通，数据面可对账。
 遗留：
 - O-11：视野与退化速率不匹配；要接预测先改 horizon ≥ 3,600 并重跑 A3 vs A2
 - 下一步 P7：LCC 年化（否则"不修最省"）
+## 2026-12-02  session 08  P7a LCC 年化（周期 LCC + 期末续建负债）
+
+[intent] 解决 O-8：12 h 窗口里局方 15 M、用户 4 k，直接比 LCC 会得出"不修最省"。
+
+[result]
+加了"期末续建负债"并把成本按 CRF 年化，结论翻转且能拆成三层。
+
+改动：
+- `database/sql/backlog.sql`（新）：一次运行仍 health = 0 的边数、重建负债、
+  资产存量价值、路网里程。单价用 `treatment_catalog.rebuild`
+- `repo.renewal_backlog()`
+- `analytics/lcca.py`：`cycle_lcc()`（台账 + 负债 → 周期 LCC → CRF 年化 → $/(km·年)）、
+  `straight_line_cost_per_km_year()` 作交叉校验
+- `analytics/compare.py`：`lcc` 的口径改为**周期 LCC**；新增 `rebuild_liability`、
+  `lcc_per_km_year`、`window_lcc`、`asset_value`、`remaining_asset_value`
+- `analytics/report.py`：新增 LCCA 明细表（含 CRF、直线摊销、剩余资产价值）
+- `database/bootstrap.py`：`discount_rate` / `analysis_years` 镜像进 `sim_param`
+- `cli/compare.py`：表格加 期末负债 / 周期LCC / $/(km·年)，并打印 CRF
+- `cli/__init__.py`：成本量级改用千分位（原来 5.401e+07 不可读）
+- ADR-0017；同步 ADR-0006（P7 补充）、methodology §5（推翻旧"充要条件"）、
+  requirements、db_schema、README
+
+验证：
+- `python -m pytest`：131 passed（+9：7 个 LCCA 公式/翻转用例、2 个 backlog 用例）
+- 3 seed 均值：A0 56.41 M / $90,526；A1 56.41 M / $90,526；A2 39.04 M / $62,659；
+  A3 40.42 M / $64,874
+- 反应式在 3 个 seed 上都与不修**完全相等**：花 10.8 M 重建 3 条边，
+  期末负债正好降 10.8 M，净收益 0
+- A3 vs A2：1 胜 2 负，均值 +3.5%，与 ADR-0014"无收益"一致
+- 敏感性：r ∈ {3%,5%,7%} × N ∈ {10,20,30}，9 组排序全部
+  uniform < priority < reactive ≈ do_nothing
+- 报告实测：priority_preventive_s42 周期 LCC 36,903,711 → $59,225/(km·年)
+
+遗留：
+- P7b 预算梯度仍是平的（R-5：预算从不绑定，绑定的是施工队）
+- 负债在 health = 0 处是跳变；本数据没踩到，引入部分失效时要改成连续口径
+- 用户成本可忽略 → "预防靠省延误"不成立，收益来自少重建（写进 ADR-0017 局限）

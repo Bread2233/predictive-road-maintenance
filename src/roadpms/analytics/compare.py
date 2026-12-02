@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 from roadpms.analytics.kpi import time_weighted_mean
+from roadpms.analytics.lcca import cycle_lcc
 from roadpms.database import repo
 from roadpms.database.connection import connect
 
@@ -32,9 +33,11 @@ _COLUMNS: list[tuple[str, str, str]] = [
     ("lane_hours_lost", "封道车道·h", "f1"),
     ("agency_cost", "局方成本", "f0"),
     ("user_cost", "用户成本", "f0"),
-    ("lcc", "LCC", "f0"),
+    ("rebuild_liability", "期末负债", "f0"),
+    ("lcc", "周期LCC", "f0"),
+    ("lcc_per_km_year", "$/(km·年)", "f0"),
     ("d_uptime_pp", "Δ可用率 pp", "sign2"),
-    ("d_lcc", "ΔLCC", "sign0"),
+    ("d_lcc", "Δ周期LCC", "sign0"),
     ("benefit_per_extra_agency_dollar", "每多花1元省", "f2"),
 ]
 
@@ -61,6 +64,9 @@ def load_run(db_path: str | Path) -> dict[str, Any] | None:
         lanes_row = con.execute(
             "SELECT COALESCE(SUM(lanes), 0) AS total_lanes FROM edge_health"
         ).fetchone()
+        backlog = repo.renewal_backlog(con)
+        rate = float(repo.get_param(con, "discount_rate", 0.05))
+        years = float(repo.get_param(con, "analysis_years", 20.0))
     except sqlite3.OperationalError:
         return None
     finally:
@@ -77,17 +83,50 @@ def load_run(db_path: str | Path) -> dict[str, Any] | None:
 
     agency = float(summary.get("agency_cost") or 0.0)
     user = float(summary.get("user_cost") or 0.0)
+    network_km = float(backlog.get("network_km") or 0.0)
+    liability = float(backlog.get("rebuild_liability") or 0.0)
+
+    if network_km > 0:
+        costs = cycle_lcc(
+            agency_cost=agency,
+            user_cost=user,
+            rebuild_liability=liability,
+            rate=rate,
+            years=years,
+            network_km=network_km,
+        )
+    else:
+        # 没有登记里程时不做年化，也不编造 0：保持 None，报告显示 "-"。
+        costs = {
+            "window_lcc": agency + user,
+            "terminal_liability": liability,
+            "cycle_lcc": agency + user + liability,
+            "annual_cost": None,
+            "cost_per_km_year": None,
+        }
 
     return {
         "run_id": summary.get("run_id"),
         "strategy": summary.get("strategy"),
         "seed": summary.get("seed"),
+        "n_seeds": 1,
         "passages": int(summary.get("passages") or 0),
         "failures": int(summary.get("failures") or 0),
         "repairs_done": int(summary.get("repairs_done") or 0),
         "agency_cost": agency,
         "user_cost": user,
-        "lcc": agency + user,
+        "window_lcc": costs["window_lcc"],
+        "rebuild_liability": costs["terminal_liability"],
+        # lcc 的口径是**周期 LCC**（窗口台账 + 期末续建负债），不是台账合计。
+        # 只加台账会让 do_nothing 的 LCC = 0 局方成本，从而"不修最省"（ADR-0017）。
+        "lcc": costs["cycle_lcc"],
+        "annual_cost": costs["annual_cost"],
+        "lcc_per_km_year": costs["cost_per_km_year"],
+        "network_km": network_km,
+        "discount_rate": rate,
+        "analysis_years": years,
+        "asset_value": float(backlog.get("asset_value") or 0.0),
+        "remaining_asset_value": float(backlog.get("remaining_asset_value") or 0.0),
         "mean_health": float(summary.get("mean_health") or 0.0),
         "uptime_pct": uptime_pct,
         "health_variance": float(series[-1]["health_variance"]) if series else 0.0,
@@ -130,11 +169,16 @@ def aggregate_by_strategy(runs: Sequence[Mapping[str, Any]]) -> list[dict[str, A
         "repairs_done",
         "agency_cost",
         "user_cost",
+        "window_lcc",
+        "rebuild_liability",
         "lcc",
+        "lcc_per_km_year",
         "mean_health",
         "uptime_pct",
         "health_variance",
         "lane_hours_lost",
+        "asset_value",
+        "remaining_asset_value",
     )
     for strategy, group in buckets.items():
         row: dict[str, Any] = {
@@ -163,6 +207,7 @@ def compare_arms(
                 d_uptime_pp=None,
                 d_lcc=None,
                 d_lcc_pct=None,
+                d_lcc_per_km_year=None,
                 d_failures=None,
                 avoided_failures=None,
                 marginal_cost_per_avoided_failure=None,
@@ -178,6 +223,12 @@ def compare_arms(
             d_uptime_pp=float(row["uptime_pct"]) - float(ref["uptime_pct"]),
             d_lcc=d_lcc,
             d_lcc_pct=(d_lcc / float(ref["lcc"]) * 100.0) if ref["lcc"] else None,
+            d_lcc_per_km_year=(
+                float(row["lcc_per_km_year"]) - float(ref["lcc_per_km_year"])
+                if row.get("lcc_per_km_year") is not None
+                and ref.get("lcc_per_km_year") is not None
+                else None
+            ),
             d_failures=float(row["failures"]) - float(ref["failures"]),
             avoided_failures=avoided,
             # 局方成本没有变化时，"每次避免失效花多少钱"无定义（0/0 的伪装）

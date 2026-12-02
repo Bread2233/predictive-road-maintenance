@@ -225,6 +225,24 @@ def test_top5_view_is_consistent_with_forecast(db) -> None:
     assert view_rows[0]["edge_id"] == "I_0"
 
 
+def test_renewal_backlog_prices_failed_edges(db) -> None:
+    """期末续建负债：仍 health = 0 的边按 rebuild 单价计价（ADR-0017）。"""
+    db.execute("UPDATE edge_health SET health = 0.0, status = 'failed' WHERE edge_id = 'I_0'")
+    db.commit()
+
+    row = repo.renewal_backlog(db)
+    assert row["failed_edges"] == 1
+    # 2,000 m × rebuild 1,800/m
+    assert row["rebuild_liability"] == pytest.approx(2000 * 1800)
+    assert row["network_km"] == pytest.approx(4.0)
+
+
+def test_renewal_backlog_is_zero_when_nothing_failed(db) -> None:
+    row = repo.renewal_backlog(db)
+    assert row["failed_edges"] == 0
+    assert row["rebuild_liability"] == pytest.approx(0.0)
+
+
 def test_forecast_shows_already_failed_edges(db) -> None:
     """health = 0 的边必须出现在榜上（旧版用 health > 0 把它们藏了）。"""
     db.executemany(
