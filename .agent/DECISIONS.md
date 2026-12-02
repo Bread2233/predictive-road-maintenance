@@ -126,3 +126,16 @@
 - 代价：用户成本只占 0.01%，"预防靠省延误回本"的叙事在本规模下不成立；
   收益来自少重建。报告必须这样写
 - 详见 `docs/adr/0017-lcc-annualization.md`
+## D-018 报告层：零依赖内联 SVG + 结论由数据生成
+- 阶段：P5
+- 选择：`analytics/plots.py` 手写分组柱 / 堆叠柱 / 折线，返回 `<svg>` 字符串，
+  直接拼进一页 HTML；结论由 `_conclusions()` 从聚合结果算出，缺臂时降级不编造
+- 放弃：matplotlib。报告是交付物，评审不该先 `pip install -e .[report]`；
+  SVG 是文本，可 diff、可用 xml.etree 做回归测试、CI 不需要图形后端
+- 放弃：把 ADR-0016 的命中率区间抄进报告。换个 seed 就对不上；改为现场回放
+  `evaluate_forecast()`（约 4 s/视野，只跑参考臂）
+- 数据：可用率 79.50/80.73/88.59/87.65%，周期 LCC 56.41/56.41/39.04/40.42 M；
+  预测 1,000 步 65% vs 基线 94%（−29 pp）、3,600 步 77% vs 88%
+- 代价：`_nice_max` / `_text_width` 这类坐标算术要自己维护；图种类超过 5 种时
+  应重新评估是否引 matplotlib
+- 详见 `docs/adr/0018-report-layer.md`

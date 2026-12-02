@@ -102,7 +102,16 @@ python -m pytest -q
 
 # 5) 四臂对比（P2 之后才有数据；零养护为基线）
 roadpms-compare --runs-dir outputs/runs --reference do_nothing
+
+# 6) 一页报告：单次运行明细 / 四臂对比页（含内联 SVG 图，零依赖）
+roadpms-report outputs/runs/uniform_s42/run.db
+roadpms-report --compare --runs-dir outputs/runs --out outputs/comparison.html
 ```
+
+`roadpms-report --compare` 生成的是一页 HTML：策略汇总表 + 逐 seed 明细 +
+6 张内联 SVG（可用率、失效次数、LCC 构成、年化单位成本、两条时间曲线）+
+数据驱动的一页结论 + 预测的负结果 + 局限。不需要 matplotlib，双击就能看
+（ADR-0018）。
 
 > 若控制台脚本不在 PATH（Windows 用户级安装常见），等价写法：
 > `python -m roadpms.cli.build_scenario --dry-run`、`python -m roadpms.cli.calibrate`、
@@ -139,7 +148,7 @@ docs/adr/                     正式架构决策记录（交付物）
 - [x] **P3** 失效执行器（限速 / 封道；动态绕行经实验否决，ADR-0015）
 - [x] **P4** 预测命中率实验（1,000 步视野下不如看健康度，ADR-0016）
 - [x] **P7a** LCC 年化（周期 LCC + 期末续建负债，ADR-0017）
-- [ ] **P5** 图表 + HTML 报告（含四臂对比页）
+- [x] **P5** 图表 + HTML 报告（零依赖内联 SVG + 数据驱动结论，ADR-0018）
 - [ ] **P6** Streamlit 看板（可选）
 - [ ] **P7b** 预算梯度（先把预算与产能同缩放，见 R-5）
 

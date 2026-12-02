@@ -39,6 +39,7 @@
 | 6 | 规模 | `config/scenario.yaml` + `scenario/*` | 主环线 50.00 km、20 个桥/隧、10,000 次过边、43,200 s |
 | 7 | 指标 | `analytics/kpi.py` + `v_network_uptime` | 网络可用率 %、健康方差时间序列（定义见 ADR-0001） |
 | 8 | 分析 | `analytics/lcca.py` + `analytics/compare.py` + `sql/backlog.sql` | 零养护 / 反应式 / 均匀 / 优先级预防 四臂的 $/(km·年)（周期 LCC = 台账 + 期末续建负债，CRF 年化）、可用率、失效次数对比（ADR-0006、0008、0017） |
+| 9 | 报告 | `analytics/plots.py` + `analytics/report.py#render_comparison_report` | 一页 HTML：四臂汇总 + 逐 seed 明细 + 内联 SVG 图 + 数据驱动结论；零依赖、可离线打开（ADR-0018） |
 
 ## 三个必须在实现前钉死的口径
 

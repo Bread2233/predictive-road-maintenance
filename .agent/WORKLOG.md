@@ -253,3 +253,32 @@ TraCI 主循环跑通，数据面可对账。
 - P7b 预算梯度仍是平的（R-5：预算从不绑定，绑定的是施工队）
 - 负债在 health = 0 处是跳变；本数据没踩到，引入部分失效时要改成连续口径
 - 用户成本可忽略 → "预防靠省延误"不成立，收益来自少重建（写进 ADR-0017 局限）
+## 2026-12-02  session 09  P5 报告与图（零依赖内联 SVG）
+
+[intent] 把三层结论、预测的负结果、LCC 敏感性装进一页能直接打开的文件。
+
+[result]
+`outputs/comparison.html`（约 61 KB）已生成并逐项核对。
+
+改动：
+- `analytics/plots.py`（重写）：`bar_chart_svg` / `stacked_bar_svg` / `line_chart_svg`，
+  纯字符串 SVG；`_nice_max` 加 1.2/1.5/3/4/6/8 档（否则 56.4 被画到 100 的轴上，
+  柱子只剩半高）；`_text_width` 估中英混排宽度给图例排版
+- `analytics/report.py`：`render_comparison_report()`——汇总表 + 逐 seed 明细 +
+  6 张图 + `_conclusions()`（数据驱动三层结论）+ `_forecast_rows()`（现场回放预测）
+- `cli/report.py`：`--compare` / `--runs-dir` / `--reference` / `--run-ids`
+- `tests/unit/test_report_render.py`（新，9 例）：SVG 合法 XML、柱高/总量/折线点数、
+  负债进表、结论降幅由数据算出、缺参考臂降级、空目录报错
+- ADR-0018；同步 README（命令 + 进度）、requirements 第 9 行、methodology §7
+
+验证：
+- `python -m pytest`：140 passed（+9）
+- 报告实测：6 张 SVG 全部可被 xml.etree 解析；表格与终端 `roadpms-compare` 逐格一致
+- 预测现场回放（do_nothing_s42）：1,000 步 65% vs 基线 94%（−29 pp，中位提前 8 min）、
+  3,600 步 77% vs 88%（−11 pp，提前 27 min）——与 ADR-0016 方向一致
+- 逐 seed 表 12 行，A3 vs A2 仍是 1 胜 2 负
+
+遗留：
+- 图的种类只有三种；若 P7b 要画预算梯度曲线族，需评估折线叠加或引 matplotlib
+- `_forecast_rows` 让报告慢约 8 s；批量出报告时要加缓存
+- SVG 中文字体走浏览器默认，缺字体时退化为方框（数字与布局不受影响）
