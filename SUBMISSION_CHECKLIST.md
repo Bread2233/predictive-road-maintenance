@@ -14,9 +14,9 @@
 
 ## B. GitHub 公开项目
 
-- [ ] **保留** `.agent/` 与 `AGENTS.md`（工程过程记录，见 README 对应章节）
-- [ ] `LICENSE` 存在（MIT）
-- [ ] CI 绿（`.github/workflows/ci.yml`）
+- [x] **保留** `.agent/` 与 `AGENTS.md`（工程过程记录，见 README 对应章节）
+- [x] `LICENSE` 存在（MIT）
+- [x] CI 绿（`.github/workflows/ci.yml`，3.11 / 3.12 / 3.13 + dashboard）
 - [x] README 顶部徽章与实际一致（测试数、Python 版本）
 - [x] 建仓后把 `OWNER/REPO` 填进 README 的 CI 徽章
 - [x] CI 绿：https://github.com/Bread2233/predictive-road-maintenance/actions/workflows/ci.yml
