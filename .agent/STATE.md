@@ -5,7 +5,8 @@ last_updated: 2026-12-07  session: 12   phase: P0–P7b + P6 全部完成，已�
 health: green
 
 **仓库**：https://github.com/Bread2233/predictive-road-maintenance （公开，CI 绿）
-**标签**：`v0.1.0`
+**站点**：https://bread2233.github.io/predictive-road-maintenance/ （GitHub Pages，docs/）
+**标签 / 发布**：`v0.1.0`
 
 ## 一句话现状
 

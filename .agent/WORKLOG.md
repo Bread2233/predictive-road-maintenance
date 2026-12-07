@@ -386,3 +386,24 @@ TraCI 主循环跑通，数据面可对账。
 
 验证：本地 `pytest tests/unit/test_dashboard_data.py tests/unit/test_dashboard_app.py` 21 passed；
 模拟无 SUMO（清 `SUMO_HOME` + PATH 去掉 sumo）时 2 skipped。
+
+## 2026-12-07  session 12  发布到 GitHub（v0.1.0）
+
+[intent] 把项目作为公开个人项目发布，并保证 CI 与展示链路都能用。
+
+[result]
+https://github.com/Bread2233/predictive-road-maintenance 公开，CI 绿，打 `v0.1.0` 并建 Release。
+
+发布过程中修的两处"只在本机能跑"：
+- `needs_sumo` 只声明不 skip → conftest 在 `sumo_home()` 失败时自动 skip（CI 跳 2 个）
+- 看板测试 `sys.modules.pop("streamlit")` 破坏 `DeltaGeneratorSingleton` → 改子进程验证
+
+另外：
+- 作者信息统一为 `Bread2233 <121373713+Bread2233@users.noreply.github.com>`
+  （`git filter-branch`，未推送前重写，共 18 个提交）
+- 默认分支 `main`；topics 已设置（sumo / traci / sqlite / predictive-maintenance …）
+- GitHub Pages 从 `docs/` 发布：首页 `docs/index.html` + 两份报告在线可看
+- `docs/reports/` 是结果快照（outputs/ 被 gitignore）；README 顶部放看板截图
+- `scripts/README.md`：说明 PowerShell 脚本只是 CLI 的包装
+
+验证：CI 3 个 Python 版本 + dashboard job 全绿；Pages 首页与 `/reports/*.html` 均 200。
