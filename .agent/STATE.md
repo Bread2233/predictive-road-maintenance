@@ -1,8 +1,11 @@
 # STATE
 
-last_updated: 2026-12-07  session: 11   phase: P6 完成（看板，ADR-0020）——待提交
+last_updated: 2026-12-07  session: 12   phase: P0–P7b + P6 全部完成，已发布 v0.1.0
 
 health: green
+
+**仓库**：https://github.com/Bread2233/predictive-road-maintenance （公开，CI 绿）
+**标签**：`v0.1.0`
 
 ## 一句话现状
 
@@ -38,8 +41,8 @@ health: green
 
 ## 下一步（≤3 条，按顺序）
 
-1. 提交 P6，然后按 `SUBMISSION_CHECKLIST.md` 走一遍并推 GitHub
-   （课程 zip 删 `.agent/` / `AGENTS.md` / 清单本身；GitHub 保留）。
+1. 课程提交（若需要）：按 `SUBMISSION_CHECKLIST.md` A 节打 zip——删 `.agent/`、
+   `AGENTS.md`、清单本身，保留 `docs/adr/`、`config/`、至少一次完整运行。
 2. 可选（结论加固）：seed 补到 ≥10，尤其 ×2 档的 A3 优势目前只有 1 例（R-9）。
 3. 可选（O-9 根治）：点对点 OD 需求，验证"流量排序"在真异质流量下是否显效。
 
