@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高速公路预测性养护仿真 · Road PMS</title>
+<style>
+  :root { --ink:#1a1a1a; --muted:#6b7280; --line:#e5e7eb; --accent:#2f6f9f; --bg:#f7f9fb; }
+  * { box-sizing:border-box; }
+  body { font-family:-apple-system,Segoe UI,Roboto,"Noto Sans SC",sans-serif; color:var(--ink);
+         line-height:1.6; margin:0; background:#fff; }
+  main { max-width:880px; margin:0 auto; padding:3rem 1.25rem 4rem; }
+  h1 { font-size:1.9rem; margin:0 0 .4rem; letter-spacing:-.01em; }
+  .sub { color:var(--muted); margin:0 0 .3rem; }
+  .tags { color:var(--muted); font-size:.85rem; margin-bottom:2rem; }
+  .metrics { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:.75rem; margin:1.5rem 0 2.25rem; }
+  .metric { border:1px solid var(--line); border-radius:8px; padding:.7rem .9rem; background:#fff; }
+  .metric b { display:block; font-size:1.35rem; font-variant-numeric:tabular-nums; }
+  .metric span { color:var(--muted); font-size:.78rem; }
+  h2 { font-size:1.05rem; margin:2rem 0 .6rem; }
+  .cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:.9rem; }
+  a.card { display:block; text-decoration:none; color:inherit; border:1px solid var(--line);
+           border-left:4px solid var(--accent); border-radius:8px; padding:.9rem 1rem; background:var(--bg);
+           transition:transform .12s ease, box-shadow .12s ease; }
+  a.card:hover { transform:translateY(-2px); box-shadow:0 4px 14px rgba(15,23,42,.08); }
+  a.card strong { display:block; margin-bottom:.15rem; }
+  a.card small { color:var(--muted); }
+  ul.concl { margin:.5rem 0 0 1.1rem; padding:0; }
+  ul.concl li { margin:.35rem 0; }
+  footer { margin-top:3rem; padding-top:1rem; border-top:1px solid var(--line); color:var(--muted); font-size:.8rem; }
+  code { background:#f3f4f6; padding:.1rem .3rem; border-radius:4px; font-size:.85em; }
+</style>
+</head>
+<body>
+<main>
+  <h1>高速公路预测性养护仿真</h1>
+  <p class="sub">用 SUMO + TraCI + SQLite 模拟重载交通下的累积损伤，让数据库自己扣血、预测、派工。</p>
+  <p class="tags">50 km 环线 + 平行辅路 · 20 个桥隧 · 10,000 次过边 · 43,200 s · 176 个测试</p>
+
+  <div class="metrics">
+    <div class="metric"><b>79.5 → 88.6%</b><span>网络可用率（A0 不养护 → A2 均匀预防）</span></div>
+    <div class="metric"><b>−31%</b><span>周期 LCC（$90.5k → $62.7k / km·年）</span></div>
+    <div class="metric"><b>0</b><span>反应式相对不养护省下的钱（零和）</span></div>
+    <div class="metric"><b>+11.4%</b><span>资源紧张时“按流量排序”的额外成本</span></div>
+  </div>
+
+  <h2>三层结论</h2>
+  <ul class="concl">
+    <li><b>养护值不值：值。</b>不养护臂把 15.7 条边的重建账单留在窗口之外；计入期末负债后，
+        预防式每多花 1 元局方成本省 1.07 元。</li>
+    <li><b>事后修行不行：不行。</b>反应式与不养护的周期 LCC 逐分相同——多给资源只是把同一笔钱
+        从“负债”栏搬进“台账”栏。</li>
+    <li><b>按流量排序值不值：没有稳定收益。</b>单向环线流量只差 2.02×，救忙边与救闲边的容量收益相同；
+        资源紧张时排序还会反向（×0.5 时贵 11.4%）。</li>
+  </ul>
+
+  <h2>看结果</h2>
+  <div class="cards">
+    <a class="card" href="reports/comparison.html">
+      <strong>四臂对比报告 →</strong>
+      <small>汇总表 + 逐 seed 明细 + 6 张内联 SVG + 数据驱动结论</small>
+    </a>
+    <a class="card" href="reports/gradient.html">
+      <strong>资源梯度报告 →</strong>
+      <small>预算与产能同乘 ×0.5 / ×1 / ×2 的 30 次运行</small>
+    </a>
+    <a class="card" href="https://github.com/Bread2233/predictive-road-maintenance/blob/main/docs/results.md">
+      <strong>一页结果汇总 →</strong>
+      <small>docs/results.md：三层读法、敏感性、预测负结果、局限</small>
+    </a>
+    <a class="card" href="https://github.com/Bread2233/predictive-road-maintenance">
+      <strong>源码与文档 →</strong>
+      <small>SQL 触发器 / 窗口函数 / 调度器，四臂配置，20 份 ADR</small>
+    </a>
+  </div>
+
+  <footer>
+    数字为 seed 42/43/44 的均值，由 <code>roadpms-report</code> / <code>roadpms-gradient</code>
+    从 <code>run.db</code> 现场算出；口径见 ADR-0001（可用率）、ADR-0017（LCC）。
+    复现：<code>python -m pip install -e ".[dev]"</code> 后按 README 的「快速开始」执行。
+  </footer>
+</main>
+</body>
+</html>
