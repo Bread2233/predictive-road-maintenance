@@ -46,6 +46,7 @@ config/*.yaml  ──▶  common (配置/路径/日志/枚举)
 | `database` | schema、触发器、视图、SQL 查询 | 不做单位换算、不持有业务阈值 |
 | `maintenance` | 处治选择、预算贪心、工单生命周期 | 不直接读写 TraCI |
 | `analytics` | KPI、LCCA、图表、报告 | 不修改业务数据 |
+| `dashboard` | 只读展示（单次运行 + 四臂对比） | 不写库、不重算指标、不做决策 |
 
 ## 不变量
 
@@ -76,3 +77,5 @@ config/*.yaml  ──▶  common (配置/路径/日志/枚举)
 | [0016](adr/0016-forecast-revisited.md) | 预测的负结果（1,000 步视野不如看健康度） |
 | [0017](adr/0017-lcc-annualization.md) | LCC 年化（周期 LCC = 台账 + 期末续建负债） |
 | [0018](adr/0018-report-layer.md) | 报告层（零依赖内联 SVG + 数据驱动结论） |
+| [0019](adr/0019-resource-gradient.md) | 资源梯度（预算与产能同缩放） |
+| [0020](adr/0020-dashboard.md) | 看板（只读 / 分层 / 可测试） |

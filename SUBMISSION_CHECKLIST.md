@@ -8,7 +8,7 @@
 - [ ] 删除 `.agent/`（STATE / DECISIONS / WORKLOG / OPEN / COLDSTART）
 - [ ] 删除 `AGENTS.md`
 - [ ] 删除本文件
-- [ ] 保留 `docs/adr/`（8 篇正式决策记录，答辩直接引用）
+- [ ] 保留 `docs/adr/`（20 篇正式决策记录，答辩直接引用）
 - [ ] 保留 `config/*.yaml`（参数留档，保证可复现）
 - [ ] 至少保留一次完整运行：`outputs/runs/<run_id>/run.db` + `manifest.json`
 
@@ -25,8 +25,8 @@
 
 ## C. 两种提交都要检查
 
-- [ ] `python -m pytest` 全绿（当前 155 passed；注意 `-q` 会被 `addopts` 叠成 `-q -q`，
-      汇总行不打印）
+- [ ] `python -m pytest` 全绿（当前 176 passed；未装 `.[dashboard]` 时 3 个渲染冒烟
+      自动 skip → 173。注意 `-q` 会被 `addopts` 叠成 `-q -q`，汇总行不打印）
 - [ ] `roadpms-build --dry-run` 输出 50.00 km / 20 资产 / 10,000 过边
 - [ ] 四条策略的 `roadpms-sim --dry-run` 都能跑（`do_nothing` 预算为 0）
 - [ ] 没有本机绝对路径：`grep -r "E:\\SUMO" src/ config/ docs/` 应为空
@@ -34,5 +34,6 @@
 - [x] 随机种子、SUMO 版本、config_hash 写入每次运行的 `manifest.json`
       （`simulation/manifest.py`；`finish_run` 之后写，内容全部从 DB 读）
 - [ ] `roadpms-report --compare` 能生成 `outputs/comparison.html`（6 张内联 SVG，零依赖）
+- [ ] `roadpms-dashboard --check` 退出码 0（未装 streamlit 也应通过，验证数据层）
 - [ ] `项目描述.txt` 内容已并入 `docs/requirements.md`（原文件可删可留，
       GitHub 上文件名与内容都是正常 UTF-8）

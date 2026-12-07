@@ -319,3 +319,41 @@ TraCI 主循环跑通，数据面可对账。
 - 资源系数只乘预算与队伍数，工期/动员/单价不变（ADR-0019 局限）
 - ×2 的 A3 优势是 seed 44 一例驱动，要当结论用需补到 ≥10 seed（R-9）
 - 纯预算梯度（累计预算、跨窗口结转）没做，预算仍不绑定
+
+## 2026-12-07  session 11  P6 看板（只读 / 分层 / 可测试）
+
+[intent] 补上交互式看板：HTML 报告只能看"定稿"，回答不了"这条边为什么在第 18,000 步封了"。
+
+[result]
+`roadpms-dashboard` 可用；五个标签页（概览 / 健康度 / 工单与成本 / Top-5 风险 / 四臂对比），
+数据层 18 例 + 渲染冒烟 3 例全部通过。
+
+改动：
+- `dashboard/data.py`（新）：只读数据层。`discover_runs`（主实验 + `outputs/gradient/` 打标签）、
+  `run_overview`（LCC 走 `cycle_lcc`）、`kpi_series`、`health_history`、`edge_snapshot`、
+  `cost_breakdown`（含期末负债）、`budget_windows`、`work_orders`、`failures`、`top_risk`、
+  `comparison_rows`（复用 `load_runs`）
+- `dashboard/app.py`（重写）：之前只是占位且带乱码 emoji；现在六个指标卡 + 六张图 +
+  五张表，`st.dataframe` 不再传 `use_container_width`（1.68 默认 stretch，传了只报废弃警告）
+- `cli/dashboard.py`（新）：`--port` / `--check`，转发 `streamlit run`
+- `dashboard/__init__.py`：去掉 eager import app（`data` 必须能在没装 streamlit 时导入）
+- `tests/conftest.py`：新增 `make_run_db` 工厂夹具（2 边 / 2 KPI / 1 完工单 / 1 失效 / I_1 归零）；
+  **保留** 原有的 `sys.path` 引导（新克隆不装包也能跑）
+- `tests/unit/test_dashboard_data.py`（18 例）、`tests/unit/test_dashboard_app.py`（3 例，AppTest）
+- `pyproject.toml`：删过期的 `report = ["matplotlib>=3.8"]`；加 `roadpms-dashboard` 入口
+- `docs/results.md`（新）：一页结果汇总（三层结论 / 资源梯度 / 预测负结果 / 敏感性 / 局限）
+- `docs/adr/0020-dashboard.md`；同步 README（徽章 176、入口 9 个、ADR 20 份、P6 勾选）、
+  architecture（ADR 索引 + 模块边界）、SUBMISSION_CHECKLIST、CI（独立 dashboard job）
+- 清库：`outputs/runs/p2_*` 三个早期调试运行移到 `outputs/archive/p2/`（它们可用率 100%、
+  LCC 0，混在主实验目录里会让 `roadpms-compare` 的均值失真）
+
+验证：
+- `python -m pytest`：176 passed（+21）；**不设 PYTHONPATH** 也能跑（已恢复 conftest 引导）
+- `roadpms-dashboard --check`：发现 45 个运行，未装 streamlit 时退 0（CI 契约）
+- 真实库 AppTest：无异常、6 图 6 表、默认打开 `priority_preventive_s44`（主实验）
+- 主实验四臂重算（移走 p2_* 后）：A0 79.50 / A1 80.73 / A2 88.59 / A3 87.65%，
+  LCC 90,526 / 90,526 / 62,659 / 64,874 —— 与之前一致
+
+遗留：
+- 看板无实时刷新；要"边跑边看"需在 WAL 上轮询 `kpi_timeseries` 最大 step
+- 运行数 > ~200 时首屏扫描变慢，届时改读 `manifest.json` 索引

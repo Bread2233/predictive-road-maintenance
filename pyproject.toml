@@ -34,7 +34,6 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-report = ["matplotlib>=3.8"]
 dashboard = ["streamlit>=1.30", "pandas>=2.0"]
 dev = ["pytest>=8.0"]
 
@@ -47,6 +46,7 @@ roadpms-compare = "roadpms.cli.compare:main"
 roadpms-calibrate = "roadpms.cli.calibrate:main"
 roadpms-gradient = "roadpms.experiments.resource_gradient:main"
 roadpms-manifest = "roadpms.cli.manifest:main"
+roadpms-dashboard = "roadpms.cli.dashboard:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

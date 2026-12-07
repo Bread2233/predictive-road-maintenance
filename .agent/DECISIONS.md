@@ -151,3 +151,19 @@
   ×1 档必须逐项复现主实验（已核对 reactive_s42 一致）
 - 代价：×0.5 时反应式付不起 rebuild（2 M < 3.6 M），那一档读作"资源不足的下界"
 - 详见 `docs/adr/0019-resource-gradient.md`
+
+## D-020 看板：只读、数据层与 UI 分层、可选依赖
+- 阶段：P6
+- 选择：`dashboard/data.py` 只读 SQL（不 import streamlit / pandas）+ `dashboard/app.py`
+  Streamlit 排版 + `cli/dashboard.py` 启动器；`pip install -e .[dashboard]` 才装 UI 依赖
+- 放弃：在 `app.py` 里直接写 SQL。Streamlit 脚本没法进 pytest，SQL 一旦只存在于
+  脚本里就没人测；分层后 18 个数据层测试 + 3 个 AppTest 渲染冒烟能覆盖真实路径
+- 放弃：让看板能改库 / 下工单。决策只有一条路径（SQL 调度器）；看板写库会出现
+  第二条不进 `cost_ledger`、不受预算约束的路径，审计立刻失效
+- 口径：LCC 走 `cycle_lcc`、工单走 `order_stats`、负债走 `backlog.sql`、对比走
+  `load_runs`——看板不另算一遍，否则同一张表出现两个数
+- 附带：`discover_runs()` 先按时间倒序，再稳定地把主实验排在梯度前（默认打开主实验）；
+  `--check` 在未装 streamlit 时也返回 0，CI 用它验证数据层契约
+- 代价：没有实时刷新、不能离线分发（要看图仍需浏览器 + streamlit 会话）；
+  运行数 > ~200 时首屏扫描变慢，届时改读 `manifest.json`
+- 详见 `docs/adr/0020-dashboard.md`

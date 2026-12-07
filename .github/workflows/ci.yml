@@ -39,3 +39,24 @@ jobs:
           for arm in do_nothing reactive uniform priority_preventive; do
             python -m roadpms.cli.run_sim --strategy "$arm" --dry-run --seed 42
           done
+
+  # 看板是可选依赖：单独一个 job，主测试 job 仍然只装 .[dev]（看板测试自动 skip）
+  dashboard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+
+      - name: Install
+        run: python -m pip install -e ".[dev,dashboard]"
+
+      - name: Dashboard data layer + render smoke
+        run: python -m pytest tests/unit/test_dashboard_data.py tests/unit/test_dashboard_app.py -q
+
+      # 数据层必须在没有 streamlit 的环境里也能读——这个入口就是那个契约
+      - name: Dashboard read-only check
+        run: python -m roadpms.cli.dashboard --check

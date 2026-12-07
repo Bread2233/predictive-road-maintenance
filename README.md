@@ -4,7 +4,7 @@
 **扣血（触发器）**、**预测（窗口函数 + 回归）**、**派工（优先级 + 预算约束）**。
 
 ![python](https://img.shields.io/badge/python-3.11%2B-blue)
-![tests](https://img.shields.io/badge/tests-50%20passed-brightgreen)
+![tests](https://img.shields.io/badge/tests-176%20passed-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 > 一句话：决策逻辑写在 SQL 里，Python 只做编排。所以"为什么修这条路"永远可查询、可审计、可复算。
@@ -53,6 +53,8 @@
 15 条边的重建账单留在了窗口之外。计入负债后：**A0 $90.5k、A1 $90.5k（反应式是
 零和）、A2 $62.7k、A3 $64.9k /(km·年)**。报告见 `docs/adr/0017-lcc-annualization.md`。
 
+完整结果（三层结论 + 资源梯度 + 预测负结果 + 局限）见 **[`docs/results.md`](docs/results.md)**。
+
 ## 架构
 
 ```
@@ -78,7 +80,7 @@ config/*.yaml ──┐
                 │                                          │
         ┌───────▼──────────┐                    ┌──────────▼─────────┐
         │ dashboard  M6    │                    │ experiments  M7    │
-        │ Streamlit（后置）│                    │ 四臂对比跑批       │
+        │ Streamlit 只读   │                    │ 四臂/梯度跑批      │
         └──────────────────┘                    └────────────────────┘
 ```
 
@@ -110,6 +112,11 @@ roadpms-report --compare --runs-dir outputs/runs --out outputs/comparison.html
 # 7) 资源梯度：预算与施工队同乘 ×0.5/×1/×2（单扫预算曲线是平的，见 R-5）
 roadpms-gradient --seeds 42 43 44 --scales 0.5 1 2 `
   --summary outputs/gradient_summary.md --html outputs/gradient.html
+
+# 8) 交互看板（可选依赖；只读，不改任何事实）
+python -m pip install -e ".[dashboard]"
+roadpms-dashboard --check          # 不装 streamlit 也能跑，验证数据层可读
+roadpms-dashboard                  # http://localhost:8501
 ```
 
 `roadpms-report --compare` 生成的是一页 HTML：策略汇总表 + 逐 seed 明细 +
@@ -129,7 +136,7 @@ config/                       可调参数（唯一数字来源，文档只引�
   strategies/                 四臂：do_nothing / reactive / uniform / priority_preventive
 src/roadpms/
   common/                     配置加载 / 路径 / 日志 / 枚举
-  cli/                        6 个命令行入口
+  cli/                        9 个命令行入口（含 roadpms-dashboard）
   scenario/    M1             路网、资产、需求、伤害系数校准
   simulation/  M2             TraCI 主循环、边订阅、损伤模型、失效执行器
   database/    M3             schema.sql、连接、DAO、SQL 查询库
@@ -153,7 +160,7 @@ docs/adr/                     正式架构决策记录（交付物）
 - [x] **P4** 预测命中率实验（1,000 步视野下不如看健康度，ADR-0016）
 - [x] **P7a** LCC 年化（周期 LCC + 期末续建负债，ADR-0017）
 - [x] **P5** 图表 + HTML 报告（零依赖内联 SVG + 数据驱动结论，ADR-0018）
-- [ ] **P6** Streamlit 看板（可选）
+- [x] **P6** Streamlit 看板（只读 / 分层 / AppTest 冒烟，ADR-0020）
 - [x] **P7b** 资源梯度（预算与产能同缩放，ADR-0019）
 
 逐阶段进度见 `.agent/STATE.md`。
@@ -163,9 +170,10 @@ docs/adr/                     正式架构决策记录（交付物）
 `.agent/` 与 `docs/adr/` 记录了这个项目**怎么被做出来**的：当前状态、未决假设、
 每条决策的复议条件、以及被推翻过的想法。代码只说明"是什么"，这两处说明"为什么"。
 
-- `docs/adr/` — 12 份正式决策记录（可用率口径、损伤模型、预测方法、调度目标、
+- `docs/adr/` — 20 份正式决策记录（可用率口径、损伤模型、预测方法、调度目标、
   路网拓扑、LCCA 边界、第三方许可、实验设计、路网细化、需求设计、校准口径、
-  仿真主循环）
+  仿真主循环、执行语义、排序目标、重路由否决、预测复议、LCC 年化、报告层、
+  资源梯度、看板）
 - `.agent/` — 工作记忆（STATE / DECISIONS / OPEN / WORKLOG / COLDSTART）
 
 > 如果这个仓库被用于课程提交，按 `SUBMISSION_CHECKLIST.md` 删除 `.agent/`；
