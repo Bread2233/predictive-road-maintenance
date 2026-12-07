@@ -20,7 +20,8 @@ health: green
 - `outputs/comparison.html`（四臂主对比）——零依赖、双击可看
 - `outputs/gradient.html`（资源梯度）——同上
 - `roadpms-dashboard`（交互看板，**可选依赖** `.[dashboard]`，只读）
-- 结论汇总：`docs/results.md`
+- 结论汇总：`docs/results.md`；报告快照 `docs/reports/*.html`，看板截图
+  `docs/images/dashboard-overview.jpg`
 
 ## 三层结论（写答辩直接用）
 

@@ -90,13 +90,14 @@ def build_run_db(
                 {"edge_id": "I_1", "lanes": 3, "length_m": 2000},
             ],
         )
+        # network_uptime 与生产库一致：0..1 的小数（不是百分数）
         repo.insert_kpi(
             con, run_id, 0,
-            {"network_uptime": 100.0, "health_variance": 0.0, "closed_lane_ratio": 0.0},
+            {"network_uptime": 1.0, "health_variance": 0.0, "closed_lane_ratio": 0.0},
         )
         repo.insert_kpi(
             con, run_id, 300,
-            {"network_uptime": 90.0, "health_variance": 4.0, "closed_lane_ratio": 0.1},
+            {"network_uptime": 0.9, "health_variance": 4.0, "closed_lane_ratio": 0.1},
         )
         # 局方成本由 trg_work_order_done_cost 在完工时写入（rebuild → agency_rebuild）。
         # 这里**不能**再手工插一条 agency 成本：那会双写，LCC 直接多 240k。

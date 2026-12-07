@@ -9,6 +9,20 @@
 
 > 一句话：决策逻辑写在 SQL 里，Python 只做编排。所以"为什么修这条路"永远可查询、可审计、可复算。
 
+![看板概览](docs/images/dashboard-overview.jpg)
+
+## 先看结果（不用装 SUMO）
+
+| 想看什么 | 打开 |
+|---|---|
+| 四臂主对比（可用率 / 失效 / LCC / 6 张图 / 结论） | [`docs/reports/comparison.html`](docs/reports/comparison.html) |
+| 资源梯度（预算与产能同乘 ×0.5/×1/×2） | [`docs/reports/gradient.html`](docs/reports/gradient.html) |
+| 一页结论（三层读法、敏感性、局限） | [`docs/results.md`](docs/results.md) |
+
+两个 HTML 都是单文件、零依赖，下载后双击可看（生成方式见
+[`docs/reports/README.md`](docs/reports/README.md)）。上面的截图来自交互看板
+`roadpms-dashboard`（可选依赖 `.[dashboard]`，见 [ADR-0020](docs/adr/0020-dashboard.md)）。
+
 ## 为什么值得看
 
 1. **累积损伤由数据库承担**：每次卡车过边只 `INSERT passage_event`，

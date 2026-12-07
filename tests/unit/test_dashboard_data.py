@@ -112,7 +112,7 @@ def test_overview_lcc_uses_cycle_lcc_formula(con) -> None:
 
 
 def test_overview_uptime_falls_back_to_kpi_mean(con) -> None:
-    """notes 里没有 uptime_pct 时用 KPI 均值，而不是显示 0。"""
+    """notes 里没有 uptime_pct 时用 KPI 均值（0..1 小数要换成百分数）。"""
     overview = data.run_overview(con, RUN_ID)
     assert overview["uptime_pct"] == pytest.approx(95.0)
 
@@ -154,7 +154,8 @@ def test_overview_unknown_run_is_empty(con) -> None:
 def test_kpi_series_is_ordered(con) -> None:
     rows = data.kpi_series(con, RUN_ID)
     assert [row["step"] for row in rows] == [0, 300]
-    assert rows[1]["network_uptime"] == pytest.approx(90.0)
+    # 数据层按库里的原值返回（0..1 小数），百分数换算在呈现层做
+    assert rows[1]["network_uptime"] == pytest.approx(0.9)
 
 
 def test_health_history_and_snapshot(con) -> None:

@@ -214,7 +214,12 @@ def run_overview(con: sqlite3.Connection, run_id: str) -> dict[str, Any]:
         avg = con.execute(
             "SELECT AVG(network_uptime) FROM kpi_timeseries WHERE run_id = ?", (run_id,)
         ).fetchone()[0]
-        uptime = float(avg) if avg is not None else None
+        if avg is None:
+            uptime = None
+        else:
+            # kpi_timeseries.network_uptime 是 0..1 的小数（不是百分数）
+            avg = float(avg)
+            uptime = avg * 100.0 if avg <= 1.0 else avg
 
     issued = int(orders.get("issued") or 0)
     done = int(orders.get("done") or 0)

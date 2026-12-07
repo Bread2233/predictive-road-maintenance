@@ -31,7 +31,12 @@ def _metric_row(st: Any, items: list[tuple[str, str, str | None]]) -> None:
 
 
 def _money(value: float) -> str:
-    return f"{value:,.0f}"
+    """指标卡里的紧凑金额：4 列布局下 `$15,500,000` 会被截成 `$15,5…`。"""
+    amount = float(value or 0.0)
+    for scale, suffix in ((1e9, "B"), (1e6, "M"), (1e3, "k")):
+        if abs(amount) >= scale:
+            return f"${amount / scale:,.1f}{suffix}"
+    return f"${amount:,.0f}"
 
 
 def main() -> int:
@@ -86,7 +91,7 @@ def main() -> int:
                 st,
                 [
                     ("网络可用率", f"{float(overview['uptime_pct'] or 0):.2f}%", "ADR-0001：车道等权、时间加权"),
-                    ("周期 LCC", f"${overview['cost_per_km_year']:,.0f}/(km·年)", "台账 + 期末续建负债，CRF 年化（ADR-0017）"),
+                    ("周期 LCC", _money(overview["cost_per_km_year"]), "每 km·年；台账 + 期末续建负债，CRF 年化（ADR-0017）"),
                     ("失效边次", f"{int(overview['failures'])}", "`failure_event` 中 action = close"),
                     ("工单完工率", f"{overview['completion_rate'] * 100:.0f}%", f"{overview['orders_done']} / {overview['orders_issued']}"),
                 ],
@@ -94,18 +99,21 @@ def main() -> int:
             _metric_row(
                 st,
                 [
-                    ("局方成本", f"${_money(overview['agency_cost'])}", "日常 + 修复 + 重建"),
-                    ("用户成本", f"${_money(overview['user_cost'])}", "延误 + 绕行 + 运营"),
-                    ("期末续建负债", f"${_money(overview['rebuild_liability'])}", f"{overview['failed_edges']} 条边仍为 health = 0"),
+                    ("局方成本", _money(overview["agency_cost"]), "日常 + 修复 + 重建"),
+                    ("用户成本", _money(overview["user_cost"]), "延误 + 绕行 + 运营"),
+                    ("期末续建负债", _money(overview["rebuild_liability"]), f"{overview['failed_edges']} 条边仍为 health = 0"),
                     ("平均健康度", f"{overview['mean_health']:.1f}", "0–100"),
                 ],
             )
 
             if kpis:
                 frame = pd.DataFrame(kpis)
+                # KPI 表存的是 0..1 的小数，图上要看百分数
+                frame["可用率 %"] = frame["network_uptime"] * 100.0
+                frame = frame.rename(columns={"health_variance": "健康方差"})
                 st.subheader("可用率与健康方差")
-                st.line_chart(frame, x="step", y="network_uptime")
-                st.line_chart(frame, x="step", y="health_variance")
+                st.line_chart(frame, x="step", y="可用率 %")
+                st.line_chart(frame, x="step", y="健康方差")
 
             windows = data.budget_windows(con, ref.run_id)
             if windows:
@@ -226,23 +234,31 @@ def main() -> int:
                 st.info("`outputs/runs/` 下还没有可对比的运行。")
             else:
                 st.subheader("逐运行明细")
-                frame = pd.DataFrame(rows).rename(
-                    columns={
-                        "label": "臂",
-                        "seed": "seed",
-                        "uptime_pct": "可用率 %",
-                        "failures": "失效",
-                        "repairs_done": "完工",
-                        "agency_cost": "局方成本",
-                        "rebuild_liability": "期末负债",
-                        "cycle_lcc": "周期 LCC",
-                        "cost_per_km_year": "$/(km·年)",
-                    }
-                )[
-                    ["臂", "seed", "可用率 %", "失效", "完工",
-                     "局方成本", "期末负债", "周期 LCC", "$/(km·年)"]
-                ]
-                st.dataframe(frame, hide_index=True)
+                frame = pd.DataFrame(rows)
+                # 金额换单位再显示：整串 54,000,000 会把后面几列挤出屏幕。
+                # 单位写进表头，表里只留一位小数。
+                frame["臂"] = frame["label"]
+                frame["可用率 %"] = frame["uptime_pct"]
+                frame["失效"] = frame["failures"]
+                frame["完工"] = frame["repairs_done"]
+                frame["局方成本 M$"] = frame["agency_cost"] / 1e6
+                frame["期末负债 M$"] = frame["rebuild_liability"] / 1e6
+                frame["周期 LCC M$"] = frame["cycle_lcc"] / 1e6
+                frame["k$/(km·年)"] = frame["cost_per_km_year"] / 1e3
+                st.dataframe(
+                    frame[
+                        ["臂", "seed", "可用率 %", "失效", "完工",
+                         "局方成本 M$", "期末负债 M$", "周期 LCC M$", "k$/(km·年)"]
+                    ],
+                    hide_index=True,
+                    column_config={
+                        "可用率 %": st.column_config.NumberColumn(format="%.2f"),
+                        "局方成本 M$": st.column_config.NumberColumn(format="%.1f"),
+                        "期末负债 M$": st.column_config.NumberColumn(format="%.1f"),
+                        "周期 LCC M$": st.column_config.NumberColumn(format="%.1f"),
+                        "k$/(km·年)": st.column_config.NumberColumn(format="%.1f"),
+                    },
+                )
 
                 st.subheader("按臂平均的 $/(km·年)")
                 grouped = (

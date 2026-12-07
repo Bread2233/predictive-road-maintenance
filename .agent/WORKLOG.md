@@ -354,6 +354,18 @@ TraCI 主循环跑通，数据面可对账。
 - 主实验四臂重算（移走 p2_* 后）：A0 79.50 / A1 80.73 / A2 88.59 / A3 87.65%，
   LCC 90,526 / 90,526 / 62,659 / 64,874 —— 与之前一致
 
+补充（同日）：
+- **结果快照入库**：`docs/reports/comparison.html` / `gradient.html`（`outputs/` 被
+  gitignore，公开仓库否则看不到结果）+ `docs/reports/README.md` 说明生成命令与过期条件
+- **看板截图**：`docs/images/dashboard-overview.jpg`，README 顶部展示
+- **修 KPI 单位**：`kpi_timeseries.network_uptime` 是 0..1 小数，`run_overview` 的
+  fallback 原来直接当百分数（真实库会显示 0.86%）；改为 ≤1 时 ×100。夹具同步改成
+  0..1，测试从"喂百分数"改成"喂真实语义"
+- **指标卡金额压缩**：`$15,500,000` 在 4 列布局里被截成 `$15,5…`，改成 `$15.5M` /
+  `$71.2k`；对比表金额换成 `M$` / `k$` 单位并写进表头
+- 删 `项目描述.txt`（内容已完整转写进 `docs/requirements.md`）
+
 遗留：
 - 看板无实时刷新；要"边跑边看"需在 WAL 上轮询 `kpi_timeseries` 最大 step
 - 运行数 > ~200 时首屏扫描变慢，届时改读 `manifest.json` 索引
+- 报告快照会随 seed/配置变化而过期，README 已注明"以新生成的为准"
