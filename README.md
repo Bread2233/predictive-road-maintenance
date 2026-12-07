@@ -66,8 +66,9 @@
 ```
 
 只累加 `cost_ledger` 会让 `do_nothing` 看起来最省（局方成本 = 0）——它只是把
-15 条边的重建账单留在了窗口之外。计入负债后：**A0 $90.5k、A1 $90.5k（反应式是
-零和）、A2 $62.7k、A3 $64.9k /(km·年)**。报告见 `docs/adr/0017-lcc-annualization.md`。
+15.6 条边的重建账单留在了窗口之外。计入负债后（10 seed 均值）：**A0 $90.1k、
+A1 $90.1k（反应式是零和）、A2 $64.7k、A3 $65.6k /(km·年)**。报告见
+`docs/adr/0017-lcc-annualization.md`。
 
 完整结果（三层结论 + 资源梯度 + 预测负结果 + 局限）见 **[`docs/results.md`](docs/results.md)**。
 
@@ -126,7 +127,7 @@ roadpms-report outputs/runs/uniform_s42/run.db
 roadpms-report --compare --runs-dir outputs/runs --out outputs/comparison.html
 
 # 7) 资源梯度：预算与施工队同乘 ×0.5/×1/×2（单扫预算曲线是平的，见 R-5）
-roadpms-gradient --seeds 42 43 44 --scales 0.5 1 2 `
+roadpms-gradient --seeds 42 43 44 45 46 47 48 49 50 51 --scales 0.5 1 2 `
   --summary outputs/gradient_summary.md --html outputs/gradient.html
 
 # 8) 交互看板（可选依赖；只读，不改任何事实）

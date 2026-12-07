@@ -6,11 +6,12 @@
 | 文件 | 内容 | 生成命令 |
 |---|---|---|
 | [`comparison.html`](comparison.html) | 四臂主对比：汇总表 + 逐 seed 明细 + 6 张内联 SVG + 数据驱动结论 | `roadpms-report --compare --runs-dir outputs/runs --out outputs/comparison.html` |
-| [`gradient.html`](gradient.html) | 资源梯度：预算 × 产能同乘 ×0.5/×1/×2 | `roadpms-gradient --seeds 42 43 44 --scales 0.5 1 2 --html outputs/gradient.html` |
+| [`gradient.html`](gradient.html) | 资源梯度：预算 × 产能同乘 ×0.5/×1/×2 | `roadpms-gradient --seeds 42 43 44 45 46 47 48 49 50 51 --scales 0.5 1 2 --html outputs/gradient.html` |
 
 两份都是**单文件、零依赖**（CSS 与 SVG 全部内联），下载后双击即可。
 
-数据来源：`docs/results.md` 对应的 12 次主实验与 30 次梯度运行（seed 42/43/44）。
+数据来源：`docs/results.md` 对应的 **40 次主实验（4 臂 × 10 seed）** 与
+**100 次梯度运行（3 臂 × 10 seed × 3 档 + A0 参考线）**，seed 42–51。
 HTML 里的每个数字都是生成时从 `run.db` 现场算的，没有手工抄写；换 seed 重跑后
 这两份快照会过期，以新生成的为准。
 

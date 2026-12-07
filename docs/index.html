@@ -38,20 +38,21 @@
   <p class="tags">50 km 环线 + 平行辅路 · 20 个桥隧 · 10,000 次过边 · 43,200 s · 176 个测试</p>
 
   <div class="metrics">
-    <div class="metric"><b>79.5 → 88.6%</b><span>网络可用率（A0 不养护 → A2 均匀预防）</span></div>
-    <div class="metric"><b>−31%</b><span>周期 LCC（$90.5k → $62.7k / km·年）</span></div>
+    <div class="metric"><b>79.3 → 87.9%</b><span>网络可用率（A0 不养护 → A2 均匀预防，10 seed）</span></div>
+    <div class="metric"><b>−28%</b><span>周期 LCC（$90.1k → $64.7k / km·年）</span></div>
     <div class="metric"><b>0</b><span>反应式相对不养护省下的钱（零和）</span></div>
-    <div class="metric"><b>+11.4%</b><span>资源紧张时“按流量排序”的额外成本</span></div>
+    <div class="metric"><b>+6.9%</b><span>资源紧张时“按流量排序”的额外成本（9/10 个 seed 更差）</span></div>
   </div>
 
   <h2>三层结论</h2>
   <ul class="concl">
-    <li><b>养护值不值：值。</b>不养护臂把 15.7 条边的重建账单留在窗口之外；计入期末负债后，
-        预防式每多花 1 元局方成本省 1.07 元。</li>
+    <li><b>养护值不值：值。</b>不养护臂把 15.6 条边的重建账单留在窗口之外；计入期末负债后，
+        预防式花 1 元局方成本少欠 2 元续建债（2.00×），周期 LCC 净降 15.9 M。</li>
     <li><b>事后修行不行：不行。</b>反应式与不养护的周期 LCC 逐分相同——多给资源只是把同一笔钱
         从“负债”栏搬进“台账”栏。</li>
-    <li><b>按流量排序值不值：没有稳定收益。</b>单向环线流量只差 2.02×，救忙边与救闲边的容量收益相同；
-        资源紧张时排序还会反向（×0.5 时贵 11.4%）。</li>
+    <li><b>按流量排序值不值：没有。</b>单向环线流量只差 2.02×，救忙边与救闲边的容量收益相同：
+        基线档 A3 与 A2 在 10 个 seed 上失效条数完全相同；资源紧张时排序反而更差（×0.5 贵 6.9%，
+        9/10 个 seed）。</li>
   </ul>
 
   <h2>看结果</h2>
@@ -62,7 +63,7 @@
     </a>
     <a class="card" href="reports/gradient.html">
       <strong>资源梯度报告 →</strong>
-      <small>预算与产能同乘 ×0.5 / ×1 / ×2 的 30 次运行</small>
+      <small>预算与产能同乘 ×0.5 / ×1 / ×2，3 臂 × 10 seed = 90 次运行</small>
     </a>
     <a class="card" href="https://github.com/Bread2233/predictive-road-maintenance/blob/main/docs/results.md">
       <strong>一页结果汇总 →</strong>
@@ -75,7 +76,7 @@
   </div>
 
   <footer>
-    数字为 seed 42/43/44 的均值，由 <code>roadpms-report</code> / <code>roadpms-gradient</code>
+    数字为 seed 42–51 的均值，由 <code>roadpms-report</code> / <code>roadpms-gradient</code>
     从 <code>run.db</code> 现场算出；口径见 ADR-0001（可用率）、ADR-0017（LCC）。
     复现：<code>python -m pip install -e ".[dev]"</code> 后按 README 的「快速开始」执行。
   </footer>
