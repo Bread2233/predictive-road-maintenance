@@ -1,4 +1,4 @@
-# 生成 50 km 场景（P0：仅 --dry-run 可用）
+# 生成 50 km 场景。等价于 roadpms-build（见 README「快速开始」）
 # 用法：powershell -ExecutionPolicy Bypass -File scripts\build.ps1 [-DryRun]
 
 param([switch]$DryRun)

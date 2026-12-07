@@ -159,6 +159,7 @@ src/roadpms/
   analytics/   M5             KPI、LCCA、四臂对比、绘图、报告
   dashboard/   M6             Streamlit 看板（可选依赖）
   experiments/ M7             四臂 × 多 seed 跑批
+scripts/                      Windows 便捷脚本（等价于 roadpms-*，见 scripts/README.md）
 docs/adr/                     正式架构决策记录（交付物）
 .agent/                       工程过程记录（见下节）
 ```
