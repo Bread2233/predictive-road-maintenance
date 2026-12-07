@@ -15,4 +15,4 @@ HTML 里的每个数字都是生成时从 `run.db` 现场算的，没有手工�
 这两份快照会过期，以新生成的为准。
 
 > GitHub 的文件页把 `.html` 当源码显示。点右上角 **Download raw file** 后用浏览器打开，
-> 或用 `https://raw.githack.com/Bread2233/predictive-road-maintenance/master/docs/reports/comparison.html`。
+> 或用 `https://raw.githack.com/Bread2233/predictive-road-maintenance/main/docs/reports/comparison.html`。

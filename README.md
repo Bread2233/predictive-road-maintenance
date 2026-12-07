@@ -3,6 +3,7 @@
 用 **SUMO + TraCI + SQLite** 模拟高速公路网在重载交通下的**累积损伤**，并让数据库本身承担三件事：
 **扣血（触发器）**、**预测（窗口函数 + 回归）**、**派工（优先级 + 预算约束）**。
 
+[![ci](https://github.com/Bread2233/predictive-road-maintenance/actions/workflows/ci.yml/badge.svg)](https://github.com/Bread2233/predictive-road-maintenance/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![tests](https://img.shields.io/badge/tests-176%20passed-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
@@ -15,8 +16,8 @@
 
 | 想看什么 | 打开 |
 |---|---|
-| 四臂主对比（可用率 / 失效 / LCC / 6 张图 / 结论） | [`docs/reports/comparison.html`](docs/reports/comparison.html) |
-| 资源梯度（预算与产能同乘 ×0.5/×1/×2） | [`docs/reports/gradient.html`](docs/reports/gradient.html) |
+| 四臂主对比（可用率 / 失效 / LCC / 6 张图 / 结论） | [`docs/reports/comparison.html`](docs/reports/comparison.html) · [在线预览](https://raw.githack.com/Bread2233/predictive-road-maintenance/main/docs/reports/comparison.html) |
+| 资源梯度（预算与产能同乘 ×0.5/×1/×2） | [`docs/reports/gradient.html`](docs/reports/gradient.html) · [在线预览](https://raw.githack.com/Bread2233/predictive-road-maintenance/main/docs/reports/gradient.html) |
 | 一页结论（三层读法、敏感性、局限） | [`docs/results.md`](docs/results.md) |
 
 两个 HTML 都是单文件、零依赖，下载后双击可看（生成方式见
