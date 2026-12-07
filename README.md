@@ -16,9 +16,10 @@
 
 | 想看什么 | 打开 |
 |---|---|
-| 四臂主对比（可用率 / 失效 / LCC / 6 张图 / 结论） | [`docs/reports/comparison.html`](docs/reports/comparison.html) · [在线预览](https://raw.githack.com/Bread2233/predictive-road-maintenance/main/docs/reports/comparison.html) |
-| 资源梯度（预算与产能同乘 ×0.5/×1/×2） | [`docs/reports/gradient.html`](docs/reports/gradient.html) · [在线预览](https://raw.githack.com/Bread2233/predictive-road-maintenance/main/docs/reports/gradient.html) |
+| 四臂主对比（可用率 / 失效 / LCC / 6 张图 / 结论） | [`docs/reports/comparison.html`](docs/reports/comparison.html) · [在线预览](https://bread2233.github.io/predictive-road-maintenance/reports/comparison.html) |
+| 资源梯度（预算与产能同乘 ×0.5/×1/×2） | [`docs/reports/gradient.html`](docs/reports/gradient.html) · [在线预览](https://bread2233.github.io/predictive-road-maintenance/reports/gradient.html) |
 | 一页结论（三层读法、敏感性、局限） | [`docs/results.md`](docs/results.md) |
+| 项目主页（GitHub Pages） | <https://bread2233.github.io/predictive-road-maintenance/> |
 
 两个 HTML 都是单文件、零依赖，下载后双击可看（生成方式见
 [`docs/reports/README.md`](docs/reports/README.md)）。上面的截图来自交互看板
