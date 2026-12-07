@@ -144,6 +144,23 @@ def build_run_db(
     return path
 
 
+def pytest_collection_modifyitems(config, items):
+    """没有 SUMO 就跳过 `needs_sumo` 用例，而不是让整个 CI 红。
+
+    这些用例标记了 `needs_sumo`，但标记本身不会 skip。装了 SUMO 的开发机照常跑，
+    CI（ubuntu-latest）只有纯 Python 环境，跳过 2 个端到端用例。
+    """
+    from roadpms.common.paths import sumo_home
+
+    try:
+        sumo_home()
+    except RuntimeError:
+        skip = pytest.mark.skip(reason="本机没有 SUMO（未设 SUMO_HOME 且不在 PATH）")
+        for item in items:
+            if "needs_sumo" in item.keywords:
+                item.add_marker(skip)
+
+
 @pytest.fixture()
 def make_run_db():
     """工厂夹具：``make_run_db(path, run_id=..., strategy=..., scale=...)``。"""

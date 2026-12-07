@@ -369,3 +369,20 @@ TraCI 主循环跑通，数据面可对账。
 - 看板无实时刷新；要"边跑边看"需在 WAL 上轮询 `kpi_timeseries` 最大 step
 - 运行数 > ~200 时首屏扫描变慢，届时改读 `manifest.json` 索引
 - 报告快照会随 seed/配置变化而过期，README 已注明"以新生成的为准"
+
+### 首次 GitHub CI（同日）
+
+推送后 CI 全红，两个原因都是"只在本机能跑"：
+
+1. `needs_sumo` 标记只声明不 skip：`test_runner_sumo` 与 `test_netconvert_builds_connected_network`
+   在 ubuntu-latest 上找不到 SUMO 直接 RuntimeError。→ `tests/conftest.py` 加
+   `pytest_collection_modifyitems`：`sumo_home()` 失败就给 `needs_sumo` 用例贴 skip。
+   本机照常跑（176 passed），CI 跳 2 个。
+2. 看板渲染冒烟全红（`DeltaGeneratorSingleton instance already exists!`）：原因不是
+   streamlit 版本，而是 `test_data_layer_imports_without_streamlit` 在同一进程里
+   `sys.modules.pop("streamlit")`，后续 AppTest 重新执行 `streamlit/__init__.py`，
+   而该全局单例只能构造一次。→ 改成**干净子进程**跑 `python -c "import roadpms.dashboard.data"`
+   断言 `sys.modules` 里没有 streamlit。CI 命令顺序（data 先、app 后）也复现过一次。
+
+验证：本地 `pytest tests/unit/test_dashboard_data.py tests/unit/test_dashboard_app.py` 21 passed；
+模拟无 SUMO（清 `SUMO_HOME` + PATH 去掉 sumo）时 2 skipped。

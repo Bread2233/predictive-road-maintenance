@@ -11,8 +11,9 @@
 
 from __future__ import annotations
 
-import importlib
 import json
+import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -227,7 +228,23 @@ def test_comparison_rows_reads_runs_dir(tmp_path, make_run_db) -> None:
 
 
 def test_data_layer_imports_without_streamlit() -> None:
-    """`data.py` 不能在模块级 import streamlit：CI 只装 .[dev]。"""
-    sys.modules.pop("streamlit", None)
-    importlib.reload(importlib.import_module("roadpms.dashboard.data"))
-    assert "streamlit" not in sys.modules
+    """`data.py` 不能在模块级 import streamlit：CI 的主测试 job 只装 .[dev]。
+
+    在**干净子进程**里验证。早期版本在本进程 `sys.modules.pop("streamlit")`，
+    会让后续 AppTest 重新执行 `streamlit/__init__.py`，而
+    `DeltaGeneratorSingleton` 全局只能构造一次 → 三个渲染冒烟全红。
+    """
+    src = Path(__file__).resolve().parents[2] / "src"
+    env = dict(os.environ)
+    env["PYTHONPATH"] = os.pathsep.join(
+        [str(src)] + ([env["PYTHONPATH"]] if env.get("PYTHONPATH") else [])
+    )
+    code = (
+        "import sys, roadpms.dashboard.data; "
+        "loaded = sorted(k for k in sys.modules if k.split('.')[0] == 'streamlit'); "
+        "assert not loaded, loaded"
+    )
+    result = subprocess.run(
+        [sys.executable, "-c", code], capture_output=True, text=True, env=env
+    )
+    assert result.returncode == 0, result.stderr
