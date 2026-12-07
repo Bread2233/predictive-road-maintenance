@@ -6,7 +6,7 @@ health: green
 
 **仓库**：https://github.com/Bread2233/predictive-road-maintenance （公开，CI 绿）
 **站点**：https://bread2233.github.io/predictive-road-maintenance/ （GitHub Pages，docs/）
-**标签 / 发布**：`v0.1.0`
+**标签 / 发布**：`v0.1.0`、`v0.2.0`（10 seed 复测，含结论撤回）
 
 ## 一句话现状
 
