@@ -5,10 +5,17 @@
 
 [![ci](https://github.com/Bread2233/predictive-road-maintenance/actions/workflows/ci.yml/badge.svg)](https://github.com/Bread2233/predictive-road-maintenance/actions/workflows/ci.yml)
 ![python](https://img.shields.io/badge/python-3.11%2B-blue)
-![tests](https://img.shields.io/badge/tests-176%20passed-brightgreen)
+![tests](https://img.shields.io/badge/tests-182%20passed-brightgreen)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
 > 一句话：决策逻辑写在 SQL 里，Python 只做编排。所以"为什么修这条路"永远可查询、可审计、可复算。
+
+**结果速览**（4 臂 × 10 seed，同需求、同预算、同路网，只改排序/触发逻辑）
+
+- 网络可用率 **79.3% → 87.9%**（不养护 → 均匀预防）；换车公里加权口径 **77.0% → 86.5%**
+- 周期 LCC **$90.1k → $64.7k /(km·年)**，降 **28%**：局方花 1 元少欠 2 元续建债
+- **"按流量排序"没有额外收益**：A3 − A2 = −0.40 pp；换车公里口径 −0.46 pp（10/10 个 seed 同号）
+- **事后修 = 不修**：A1 与 A0 逐 seed 差 ≤ 123 元（钱只是从"负债"栏搬到"台账"栏）
 
 ![看板概览](docs/images/dashboard-overview.jpg)
 
@@ -157,7 +164,7 @@ config/                       可调参数（唯一数字来源，文档只引�
   strategies/                 四臂：do_nothing / reactive / uniform / priority_preventive
 src/roadpms/
   common/                     配置加载 / 路径 / 日志 / 枚举
-  cli/                        9 个命令行入口（含 roadpms-dashboard）
+  cli/                       10 个命令行入口（含 roadpms-dashboard / roadpms-vkt）
   scenario/    M1             路网、资产、需求、伤害系数校准
   simulation/  M2             TraCI 主循环、边订阅、损伤模型、失效执行器
   database/    M3             schema.sql、连接、DAO、SQL 查询库
@@ -192,10 +199,10 @@ docs/adr/                     正式架构决策记录（交付物）
 `.agent/` 与 `docs/adr/` 记录了这个项目**怎么被做出来**的：当前状态、未决假设、
 每条决策的复议条件、以及被推翻过的想法。代码只说明"是什么"，这两处说明"为什么"。
 
-- `docs/adr/` — 20 份正式决策记录（可用率口径、损伤模型、预测方法、调度目标、
+- `docs/adr/` — 21 份正式决策记录（可用率口径、损伤模型、预测方法、调度目标、
   路网拓扑、LCCA 边界、第三方许可、实验设计、路网细化、需求设计、校准口径、
   仿真主循环、执行语义、排序目标、重路由否决、预测复议、LCC 年化、报告层、
-  资源梯度、看板）
+  资源梯度、看板、车公里加权可用率）
 - `.agent/` — 工作记忆（STATE / DECISIONS / OPEN / WORKLOG / COLDSTART）
 
 > 如果这个仓库被用于课程提交，按 `SUBMISSION_CHECKLIST.md` 删除 `.agent/`；
