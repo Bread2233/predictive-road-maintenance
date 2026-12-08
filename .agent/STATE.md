@@ -8,7 +8,8 @@ health: green
 **站点**：https://bread2233.github.io/predictive-road-maintenance/ （GitHub Pages，docs/）
 **门面**：仓库 About 的 Website 已指向站点；README 首屏有「结果速览」4 行数字；
 Pages 首页带 description/og（分享卡片不再是白板）。
-**标签 / 发布**：`v0.1.0`、`v0.2.0`（10 seed 复测）、`v0.3.0`（车公里加权口径复查）
+**标签 / 发布**：`v0.1.0`、`v0.2.0`（10 seed 复测）、`v0.3.0`（车公里加权口径复查）、
+`v0.3.1`（门面校准；**打在 main HEAD 上，release 与 main 完全一致**）
 
 ## 一句话现状
 
