@@ -484,3 +484,24 @@ R-2 也只跑了 3 个 seed。把主实验与资源梯度都扩到 seed 42–51�
 
 遗留：O-9 的另一半（点对点 OD 需求）**没做**，ADR-0021 给了明确预期：单改需求
 不会反转，因为失效集合本来就全在忙边上；要做必须同时上第二口径（已就位）。
+
+## 2026-12-08 · session 14b · GitHub 门面校准（不改结论，只改"第一眼"）
+
+[intent]
+v0.3.0 之后做了一次"陌生人视角"检查：仓库描述/topics/LICENSE/Pages/Releases/CI 都合格，
+但门面有 5 处一眼可见的不一致（徽章写 176、ADR 写 20 份、CLI 写 9 个、About 的 Website 空着、
+Pages 首页无 description/og），且 README 首屏看不到任何结论数字。
+
+[result]
+- `README.md`：tests 徽章 176→182；ADR 20→21 份（补"车公里加权可用率"）；CLI 9→10 个
+  （补 `roadpms-vkt`）；**首屏加 4 行「结果速览」**（79.3→87.9%、LCC −28%、A3−A2 两口径、
+  A1≡A0），截图下移。
+- `SUBMISSION_CHECKLIST.md`：ADR 篇数、pytest 数（182/179，未装 dashboard 时）对齐；
+  "raw.githack" 改成 GitHub Pages（实际在用）。
+- `docs/index.html`：补 `<meta name="description">` + og/twitter 标签（og:image 指向
+  看板截图，实测 200 / image/jpeg）→ Pages 链接被分享时不再是白板。
+- 仓库 About 的 **Website 字段**（`homepage`）由空设为 Pages 地址（API PATCH，HTTP 200）。
+- 自定义 social preview 与英文摘要**没做**（前者只能手动上传，后者与中文定位冲突）。
+
+验证：CI 绿（f252760）、Pages 部署成功、线上 HTML 含 og/description、
+GitHub 渲染页含「结果速览」「tests-182」「21 份」「10 个命令行」。结论零改动。
