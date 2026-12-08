@@ -16,6 +16,8 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
+from roadpms.analytics.availability import AnalysisContext, default_context
+from roadpms.analytics.availability import uptime_pct as traffic_weighted_uptime
 from roadpms.analytics.kpi import time_weighted_mean
 from roadpms.analytics.lcca import cycle_lcc
 from roadpms.database import repo
@@ -27,6 +29,7 @@ _COLUMNS: list[tuple[str, str, str]] = [
     ("strategy", "策略", "s"),
     ("n_seeds", "seeds", "d"),
     ("uptime_pct", "可用率 %", "f2"),
+    ("uptime_vkt_pct", "可用率(车公里) %", "f2"),
     ("health_variance", "健康方差", "f1"),
     ("failures", "失效", "d"),
     ("repairs_done", "工单", "d"),
@@ -37,13 +40,20 @@ _COLUMNS: list[tuple[str, str, str]] = [
     ("lcc", "周期LCC", "f0"),
     ("lcc_per_km_year", "$/(km·年)", "f0"),
     ("d_uptime_pp", "Δ可用率 pp", "sign2"),
+    ("d_uptime_vkt_pp", "Δ车公里可用率 pp", "sign2"),
     ("d_lcc", "Δ周期LCC", "sign0"),
     ("benefit_per_extra_agency_dollar", "每多花1元省", "f2"),
 ]
 
 
-def load_run(db_path: str | Path) -> dict[str, Any] | None:
-    """把一个 run.db 读成一行对比指标；结构不完整则返回 None。"""
+def load_run(
+    db_path: str | Path, context: AnalysisContext | None = None
+) -> dict[str, Any] | None:
+    """把一个 run.db 读成一行对比指标；结构不完整则返回 None。
+
+    ``context`` 提供车公里加权的流量权重与封道分级（ADR-0021）；
+    缺省按 ``config/scenario.yaml`` 现算。算不出来时该列为 None，不编造。
+    """
     path = Path(db_path)
     try:
         con = connect(path, readonly=True)
@@ -70,6 +80,12 @@ def load_run(db_path: str | Path) -> dict[str, Any] | None:
         # P7b 资源梯度：同一个策略会在不同资源规模下各跑一遍，
         # 聚合时必须带上这个维度，否则 3 个 scale 会被当成 3 个 seed 平均掉。
         resource_scale = float(repo.get_param(con, "resource_scale", 1.0))
+        try:
+            ctx = context or default_context()
+            uptime_vkt_pct = traffic_weighted_uptime(con, ctx)
+        except (sqlite3.OperationalError, ValueError):
+            # 老库没有历史快照 / 场景不匹配：保持 None，报告显示 "-"。
+            uptime_vkt_pct = None
     except sqlite3.OperationalError:
         return None
     finally:
@@ -133,6 +149,7 @@ def load_run(db_path: str | Path) -> dict[str, Any] | None:
         "remaining_asset_value": float(backlog.get("remaining_asset_value") or 0.0),
         "mean_health": float(summary.get("mean_health") or 0.0),
         "uptime_pct": uptime_pct,
+        "uptime_vkt_pct": uptime_vkt_pct,
         "health_variance": float(series[-1]["health_variance"]) if series else 0.0,
         "lane_hours_lost": lane_seconds_lost * total_lanes / 3600.0,
         "db_path": str(path),
@@ -140,7 +157,9 @@ def load_run(db_path: str | Path) -> dict[str, Any] | None:
 
 
 def load_runs(
-    runs_dir: str | Path, run_ids: Sequence[str] | None = None
+    runs_dir: str | Path,
+    run_ids: Sequence[str] | None = None,
+    context: AnalysisContext | None = None,
 ) -> list[dict[str, Any]]:
     """读目录下的 run.db；``run_ids`` 给出时只取这些 run。
 
@@ -155,7 +174,7 @@ def load_runs(
     for db_path in sorted(base.glob("*/run.db")):
         if wanted is not None and db_path.parent.name not in wanted:
             continue
-        row = load_run(db_path)
+        row = load_run(db_path, context=context)
         if row is None:
             continue
         # 自动发现时跳过资源梯度运行（P7b）：同一策略在 ×0.5/×1/×2 下各有一条，
@@ -186,6 +205,7 @@ def aggregate_by_strategy(runs: Sequence[Mapping[str, Any]]) -> list[dict[str, A
         "lcc_per_km_year",
         "mean_health",
         "uptime_pct",
+        "uptime_vkt_pct",
         "health_variance",
         "lane_hours_lost",
         "asset_value",
@@ -198,7 +218,9 @@ def aggregate_by_strategy(runs: Sequence[Mapping[str, Any]]) -> list[dict[str, A
             "seeds": sorted(str(item.get("seed")) for item in group),
         }
         for key in numeric:
-            row[key] = sum(float(item.get(key) or 0.0) for item in group) / len(group)
+            values = [float(item[key]) for item in group if item.get(key) is not None]
+            # 车公里口径可能对某些库不可算（老库无历史快照）：有值才算均值。
+            row[key] = sum(values) / len(values) if values else None
         aggregated.append(row)
 
     aggregated.sort(key=lambda r: ARMS.index(r["strategy"]) if r["strategy"] in ARMS else 99)
@@ -216,6 +238,7 @@ def compare_arms(
         if ref is None:
             item.update(
                 d_uptime_pp=None,
+                d_uptime_vkt_pp=None,
                 d_lcc=None,
                 d_lcc_pct=None,
                 d_lcc_per_km_year=None,
@@ -232,6 +255,12 @@ def compare_arms(
         avoided = float(ref["failures"]) - float(row["failures"])
         item.update(
             d_uptime_pp=float(row["uptime_pct"]) - float(ref["uptime_pct"]),
+            d_uptime_vkt_pp=(
+                float(row["uptime_vkt_pct"]) - float(ref["uptime_vkt_pct"])
+                if row.get("uptime_vkt_pct") is not None
+                and ref.get("uptime_vkt_pct") is not None
+                else None
+            ),
             d_lcc=d_lcc,
             d_lcc_pct=(d_lcc / float(ref["lcc"]) * 100.0) if ref["lcc"] else None,
             d_lcc_per_km_year=(

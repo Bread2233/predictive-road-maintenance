@@ -35,7 +35,7 @@
 <main>
   <h1>高速公路预测性养护仿真</h1>
   <p class="sub">用 SUMO + TraCI + SQLite 模拟重载交通下的累积损伤，让数据库自己扣血、预测、派工。</p>
-  <p class="tags">50 km 环线 + 平行辅路 · 20 个桥隧 · 10,000 次过边 · 43,200 s · 176 个测试</p>
+  <p class="tags">50 km 环线 + 平行辅路 · 20 个桥隧 · 10,000 次过边 · 43,200 s · 182 个测试</p>
 
   <div class="metrics">
     <div class="metric"><b>79.3 → 87.9%</b><span>网络可用率（A0 不养护 → A2 均匀预防，10 seed）</span></div>
@@ -52,7 +52,8 @@
         从“负债”栏搬进“台账”栏。</li>
     <li><b>按流量排序值不值：没有。</b>单向环线流量只差 2.02×，救忙边与救闲边的容量收益相同：
         基线档 A3 与 A2 在 10 个 seed 上失效条数完全相同；资源紧张时排序反而更差（×0.5 贵 6.9%，
-        9/10 个 seed）。</li>
+        9/10 个 seed）。把可用率换成<b>车公里加权</b>后，A3 − A2 仍是 −0.46 pp（10/10 个 seed 同号）
+        ——40 次运行里低流量边一次都没失效，见 ADR-0021。</li>
   </ul>
 
   <h2>看结果</h2>
@@ -65,13 +66,17 @@
       <strong>资源梯度报告 →</strong>
       <small>预算与产能同乘 ×0.5 / ×1 / ×2，3 臂 × 10 seed = 90 次运行</small>
     </a>
+    <a class="card" href="reports/vkt-uptime.md">
+      <strong>车公里加权口径复查 →</strong>
+      <small>换度量会不会让"按流量排序"翻盘：不会，且机制可查</small>
+    </a>
     <a class="card" href="https://github.com/Bread2233/predictive-road-maintenance/blob/main/docs/results.md">
       <strong>一页结果汇总 →</strong>
       <small>docs/results.md：三层读法、敏感性、预测负结果、局限</small>
     </a>
     <a class="card" href="https://github.com/Bread2233/predictive-road-maintenance">
       <strong>源码与文档 →</strong>
-      <small>SQL 触发器 / 窗口函数 / 调度器，四臂配置，20 份 ADR</small>
+      <small>SQL 触发器 / 窗口函数 / 调度器，四臂配置，21 份 ADR</small>
     </a>
   </div>
 

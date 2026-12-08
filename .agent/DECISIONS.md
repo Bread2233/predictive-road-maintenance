@@ -187,3 +187,21 @@
   「10 seed 复测」小节——ADR 是决策时的快照，改表会让历史看起来比实际更干净
 - 代价：单次 46 s × 140 次 ≈ 1.8 h 机时；`docs/reports/*.html` 与全部引用数字重新生成
 - 详见 `docs/results.md`（§1 / §2 / §6）
+
+## D-022 新增第二口径（车公里加权可用率），不改主口径
+- 阶段：发布后加固（session 14）
+- 触发：ADR-0014 的复议条件之一——"可用率改用车公里加权口径"从未实测；
+  它是结论 3 最容易被质疑的地方（度量选了车道等权）
+- 做法：
+  - 主口径不动（题目要 Network Uptime）；新增 `uptime_vkt = 1 − Σclosed·w/Σlanes·w`，
+    `w` = **计划**过边数（实测值含"越烂越少车"的内生性）
+  - 封道车道数从 `edge_health_history + work_order + treatment_catalog` 重放，
+    并与 `kpi_timeseries` 对账（偏差 3.3e-07 = 只剩 ROUND 误差）
+  - 交付 `roadpms-vkt` + 对比页多两列；`load_run` 加 `uptime_vkt_pct`（算不出为 None）
+- 结论：**换口径不翻盘**。A3 − A2 由 −0.40 pp 变 −0.46 pp，10/10 个 seed 同号；
+  A0→A2 由 +8.56 pp 变 +9.55 pp（口径对"养护值不值"更有利）
+- 机制（写进 ADR）：40 次运行里低流量边 0 次失效；负债与流量无关；
+  施工占道也在忙边上。→ `health` 已是累积损伤的充分统计量，流量信息已被吸收
+- 保留：点对点 OD 仍未做，但 ADR-0021 写明"单改需求不会反转"及其理由
+- 代价：`load_run` 每次多读一遍 history（40 次运行约 9 s）
+- 详见 `docs/adr/0021-traffic-weighted-uptime.md`、`docs/results.md` §1.1

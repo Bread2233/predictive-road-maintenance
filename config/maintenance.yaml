@@ -78,4 +78,6 @@ failure_actuator:
   degraded:    { max_health: 50.0, speed_kmh: 70, lanes_closed: 0 }
   restricted:  { max_health: 25.0, speed_kmh: 40, lanes_closed: 0 }
   failed:      { max_health: 0.0,  speed_kmh: 10, lanes_closed: 2 }  # 保留 1 车道通行
-  full_closure_after_steps: 7200   # 失效后仍无修复，则全封（0 车道）
+  # ⚠️ 未实现：代码里没有读取点（ADR-0021 顺带发现）。失效边一律保通 1 条，
+  #    与 `work_zone.allow_full_closure: false` 一致。要启用必须先补动态绕行。
+  full_closure_after_steps: 7200

@@ -17,6 +17,7 @@
 | 想看什么 | 打开 |
 |---|---|
 | 四臂主对比（可用率 / 失效 / LCC / 6 张图 / 结论） | [`docs/reports/comparison.html`](docs/reports/comparison.html) · [在线预览](https://bread2233.github.io/predictive-road-maintenance/reports/comparison.html) |
+| 车公里加权口径复查（换度量会不会翻盘） | [`docs/reports/vkt-uptime.md`](docs/reports/vkt-uptime.md) |
 | 资源梯度（预算与产能同乘 ×0.5/×1/×2） | [`docs/reports/gradient.html`](docs/reports/gradient.html) · [在线预览](https://bread2233.github.io/predictive-road-maintenance/reports/gradient.html) |
 | 一页结论（三层读法、敏感性、局限） | [`docs/results.md`](docs/results.md) |
 | 项目主页（GitHub Pages） | <https://bread2233.github.io/predictive-road-maintenance/> |
@@ -130,7 +131,10 @@ roadpms-report --compare --runs-dir outputs/runs --out outputs/comparison.html
 roadpms-gradient --seeds 42 43 44 45 46 47 48 49 50 51 --scales 0.5 1 2 `
   --summary outputs/gradient_summary.md --html outputs/gradient.html
 
-# 8) 交互看板（可选依赖；只读，不改任何事实）
+# 8) 换口径复查：车公里加权可用率（ADR-0021，不需要 SUMO，约 20 s）
+roadpms-vkt --runs-dir outputs/runs --markdown docs/reports/vkt-uptime.md
+
+# 9) 交互看板（可选依赖；只读，不改任何事实）
 python -m pip install -e ".[dashboard]"
 roadpms-dashboard --check          # 不装 streamlit 也能跑，验证数据层可读
 roadpms-dashboard                  # http://localhost:8501

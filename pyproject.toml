@@ -47,6 +47,7 @@ roadpms-calibrate = "roadpms.cli.calibrate:main"
 roadpms-gradient = "roadpms.experiments.resource_gradient:main"
 roadpms-manifest = "roadpms.cli.manifest:main"
 roadpms-dashboard = "roadpms.cli.dashboard:main"
+roadpms-vkt = "roadpms.experiments.vkt_uptime:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]

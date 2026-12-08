@@ -79,3 +79,4 @@ config/*.yaml  ──▶  common (配置/路径/日志/枚举)
 | [0018](adr/0018-report-layer.md) | 报告层（零依赖内联 SVG + 数据驱动结论） |
 | [0019](adr/0019-resource-gradient.md) | 资源梯度（预算与产能同缩放） |
 | [0020](adr/0020-dashboard.md) | 看板（只读 / 分层 / 可测试） |
+| [0021](adr/0021-traffic-weighted-uptime.md) | 车公里加权可用率（复议口径：换度量也不翻盘） |

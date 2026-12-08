@@ -452,3 +452,35 @@ R-2 也只跑了 3 个 seed。把主实验与资源梯度都扩到 seed 42–51�
 「10 seed 复测」小节（旧表不改数字）、DECISIONS D-021、OPEN R-2/R-5/R-8/R-9、STATE。
 
 验证：`python -m pytest` 176 passed；两份 HTML 含新数字且无旧数字残留。
+
+## 2026-12-08 · session 14 · O-9 的口径那一半：车公里加权可用率（ADR-0021）
+
+[intent]
+结论 3（"按流量排序无收益"）最大的软肋是度量：`network_uptime` 按车道等权，
+救忙边与救闲边的容量收益相同。ADR-0014 把"改用车公里加权口径"写成了复议条件。
+先做它，因为它能在**现有 40 次运行**上离线算，不动需求模型、不改任何已有数字。
+
+[result]
+1. 新增 `analytics/availability.py`：从 `edge_health_history + work_order +
+   treatment_catalog` 重放每条边的封道车道数，得到
+   `uptime_vkt = 1 − Σclosed·w/Σlanes·w`（w = 计划过边数 445/220）。
+   **自检门**：重放的车道等权值必须等于 `kpi_timeseries.network_uptime`，
+   40 次运行最大偏差 **3.3e-07**（只剩 SQL ROUND(...,6) 误差）→ 重放可信。
+2. 新增 `roadpms-vkt`（`python -m roadpms.experiments.vkt_uptime`）→
+   `docs/reports/vkt-uptime.md`；`load_run` 多一列 `uptime_vkt_pct`，
+   对比表/对比页/CLI 各加两列（可用率车公里、Δ车公里）。
+3. 结果（10 seed）：A0 76.98 / A1 78.35 / A2 86.53 / A3 86.06 %。
+   **A3 − A2：车道等权 −0.40 pp → 车公里加权 −0.46 pp，10/10 个 seed 同号，4 胜 6 负。**
+   换口径**不翻盘**；"养护值不值"反而更强（A0→A2 +8.56 pp → +9.55 pp）。
+4. 机制（可查）：40 次运行里**低流量边一次都没失效**（忙/闲失效 = x / 0.0），
+   加权只是在一个同权重的子集里重新加权；且期末负债按结构里程计、与流量无关；
+   施工占道也发生在忙边上。→ 流量信息已被 `health`（累积损伤）吸收，
+   `expected_loss` 再乘 `passes` 是重复计数。
+5. 顺带发现：`failure_actuator.full_closure_after_steps` 在代码里没有读取点
+   （失效边不会自动全封）。已在 config 注释里标"未实现"，重放按 lanes−1 实现，与实测一致。
+
+验证：`python -m pytest` **182 passed**（新增 `tests/unit/test_availability.py` 6 项）；
+46 个相对链接无死链；`docs/reports/comparison.html` 重新生成（多一列 + 新结论条目）。
+
+遗留：O-9 的另一半（点对点 OD 需求）**没做**，ADR-0021 给了明确预期：单改需求
+不会反转，因为失效集合本来就全在忙边上；要做必须同时上第二口径（已就位）。

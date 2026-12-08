@@ -6,9 +6,11 @@
 | 文件 | 内容 | 生成命令 |
 |---|---|---|
 | [`comparison.html`](comparison.html) | 四臂主对比：汇总表 + 逐 seed 明细 + 6 张内联 SVG + 数据驱动结论 | `roadpms-report --compare --runs-dir outputs/runs --out outputs/comparison.html` |
+| [`vkt-uptime.md`](vkt-uptime.md) | 车公里加权可用率复查：口径自检 + 四臂两口径对比 + 逐 seed | `roadpms-vkt --runs-dir outputs/runs --markdown docs/reports/vkt-uptime.md` |
 | [`gradient.html`](gradient.html) | 资源梯度：预算 × 产能同乘 ×0.5/×1/×2 | `roadpms-gradient --seeds 42 43 44 45 46 47 48 49 50 51 --scales 0.5 1 2 --html outputs/gradient.html` |
 
-两份都是**单文件、零依赖**（CSS 与 SVG 全部内联），下载后双击即可。
+两份 HTML 都是**单文件、零依赖**（CSS 与 SVG 全部内联），下载后双击即可；
+`vkt-uptime.md` 是 `roadpms-vkt` 现场算出的 Markdown 表（口径自检 + 两种口径对比 + 逐 seed）。
 
 数据来源：`docs/results.md` 对应的 **40 次主实验（4 臂 × 10 seed）** 与
 **100 次梯度运行（3 臂 × 10 seed × 3 档 + A0 参考线）**，seed 42–51。

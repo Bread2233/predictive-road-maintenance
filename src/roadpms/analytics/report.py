@@ -249,6 +249,8 @@ def _display_rows(rows: list[dict]) -> list[dict[str, str]]:
                 "strategy": _arm_title(str(row["strategy"])),
                 "seeds": str(row.get("n_seeds", "-")),
                 "uptime": f"{float(row['uptime_pct']):.2f}",
+                "vkt": "-" if row.get("uptime_vkt_pct") is None
+                else f"{float(row['uptime_vkt_pct']):.2f}",
                 "failures": f"{float(row['failures']):.1f}",
                 "agency": money(row.get("agency_cost")),
                 "user": money(row.get("user_cost")),
@@ -313,6 +315,31 @@ def _conclusions(
             bullets.append(
                 f"逐 seed 看 A3 vs A2：<b>{wins} 胜 {total - wins} 负</b>，"
                 "方向不一致，不能宣称 A3 更优。"
+            )
+    if priority and preventive and preventive["strategy"] != priority["strategy"]:
+        pairs: list[tuple[float, float]] = []
+        for seed in {row["seed"] for row in per_run}:
+            a2 = next((r for r in per_run if r["seed"] == seed and r["strategy"] == "uniform"), None)
+            a3 = next(
+                (r for r in per_run if r["seed"] == seed and r["strategy"] == "priority_preventive"),
+                None,
+            )
+            if a2 and a3 and a2.get("uptime_vkt_pct") is not None and a3.get("uptime_vkt_pct") is not None:
+                pairs.append(
+                    (
+                        float(a3["uptime_pct"]) - float(a2["uptime_pct"]),
+                        float(a3["uptime_vkt_pct"]) - float(a2["uptime_vkt_pct"]),
+                    )
+                )
+        if pairs:
+            n = len(pairs)
+            lane_delta = sum(item[0] for item in pairs) / n
+            vkt_delta = sum(item[1] for item in pairs) / n
+            same_sign = sum(1 for item in pairs if (item[0] < 0) == (item[1] < 0))
+            bullets.append(
+                "<b>换口径也不翻盘</b>：可用率改成车公里加权（ADR-0021）后，"
+                f"A3 − A2 = <b>{vkt_delta:+.2f} pp</b>（车道等权 {lane_delta:+.2f} pp），"
+                f"{same_sign}/{n} 个 seed 同号。"
             )
     return bullets
 
@@ -470,6 +497,7 @@ def render_comparison_report(
                 ("strategy", "策略"),
                 ("seeds", "seeds"),
                 ("uptime", "可用率 %"),
+                ("vkt", "可用率(车公里) %"),
                 ("failures", "失效"),
                 ("agency", "局方成本"),
                 ("user", "用户成本"),
@@ -487,6 +515,8 @@ def render_comparison_report(
                     "arm": _arm_title(str(row["strategy"])),
                     "seed": row["seed"],
                     "uptime": f"{float(row['uptime_pct']):.2f}",
+                    "vkt": "-" if row.get("uptime_vkt_pct") is None
+                    else f"{float(row['uptime_vkt_pct']):.2f}",
                     "failures": f"{float(row['failures']):.0f}",
                     "lcc": _money(float(row["lcc"])),
                     "per_km_year": _money(row.get("lcc_per_km_year")),
@@ -498,6 +528,7 @@ def render_comparison_report(
                 ("arm", "臂"),
                 ("seed", "seed"),
                 ("uptime", "可用率 %"),
+                ("vkt", "可用率(车公里) %"),
                 ("failures", "失效"),
                 ("lcc", "周期 LCC"),
                 ("per_km_year", "$/(km·年)"),
